@@ -441,11 +441,11 @@ function Cap({ season, roster, space }: { season: SeasonState; roster: Player[];
                 {playerRatingLabel(season, player)} · {money(player.cap)} · {playerContractLabel(season, player)}
               </p>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" disabled={player.years <= 1 || alreadyRestructured} data-testid={`choice-re-${player.id}`} onClick={() => dispatch({ type: "cap", choice: "restructure", playerId: player.id })}>
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <Button className="h-auto whitespace-normal" variant="outline" disabled={player.years <= 1 || alreadyRestructured} data-testid={`choice-re-${player.id}`} onClick={() => dispatch({ type: "cap", choice: "restructure", playerId: player.id })}>
                 {player.years <= 0 ? "Expired — decide in free agency" : player.years === 1 ? "Final season — cannot restructure" : alreadyRestructured ? "Already restructured" : "Restructure · Owner 0 · Locker −1"}
               </Button>
-              <Button variant="ghost" disabled={player.years <= 0} data-testid={`choice-cut-${player.id}`} onClick={() => setCutReviewId(player.id)}>
+              <Button className="h-auto whitespace-normal" variant="ghost" disabled={player.years <= 0} data-testid={`choice-cut-${player.id}`} onClick={() => setCutReviewId(player.id)}>
                 {player.years <= 0
                   ? "No active deal"
                   : alreadyRestructured
