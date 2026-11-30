@@ -317,7 +317,7 @@ export function createSeason(input: {
     firedReason: null,
     grade: null,
     log: [],
-    flags: {},
+    flags: { marketModelVersion: "need-aware-market-v1" },
     teamMod: 0,
   };
 
@@ -832,6 +832,9 @@ function freeAgentPool(state: SeasonState): Player[] {
     kicker.cap = Math.round(marketAsk(kicker, salaryScale(state.capLimit)) * 10) / 10;
     pool.push(kicker);
   }
+  if (state.flags.marketModelVersion !== "need-aware-market-v1") {
+    return pool.sort((a, b) => b.ovr - a.ovr);
+  }
   const contracted = yourRoster(state).filter((player) => player.years > 0);
   const shortagePositions = [...needs(contracted)].filter((pos) => pos !== "K");
   const modeledRng = makeRng(hashSeed(state.seed, state.year, "modeled-need-market-v1"));
@@ -912,6 +915,22 @@ function buildBoard(state: SeasonState, wave: number): Player[] {
       pos: "QB", ovr: 64, age: 26, cap: Math.round(1.1 * salaryScale(state.capLimit) * 10) / 10,
       years: 0, potential: 68, real: false, drafted: false, origin: state.historicalId || state.flags.historicalRosterScenarioId ? "modeled-historical-market" : "modeled-open-market",
     });
+  }
+  if (state.flags.marketModelVersion !== "need-aware-market-v1") {
+    const needsKicker = !yourRoster(state).some((player) => player.pos === "K" && player.years > 0);
+    const quarterback = available.find((player) => player.pos === "QB");
+    const kicker = needsKicker ? available.find((player) => player.pos === "K") : undefined;
+    const reserved = [quarterback, kicker].filter((player): player is Player => Boolean(player));
+    const space = capSpace(state);
+    const preferred = available.filter((player) => !reserved.some((held) => held.id === player.id));
+    const selected = [...preferred.slice(0, OUTSIDE_BOARD_SIZE - reserved.length), ...reserved];
+    if (state.capMode === "hard" && !selected.some((player) => player.cap <= space + 0.05)) {
+      const affordable = preferred.find((player) => player.cap <= space + 0.05);
+      const replace = selected.findLastIndex((player) => !reserved.some((held) => held.id === player.id));
+      if (affordable && replace >= 0) selected[replace] = affordable;
+    }
+    state.flags.faShown = [...shown, ...selected.map((player) => player.id)].join(",");
+    return selected;
   }
   const needPositions = freeAgencyNeedPositions(state);
   const needsKicker = needPositions.includes("K");
@@ -3585,7 +3604,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
     next.seasonLength,
     hashSeed(next.seed, next.year),
   );
-  next.flags = { plan: state.flags.plan ?? "balance" };
+  next.flags = { plan: state.flags.plan ?? "balance", marketModelVersion: "need-aware-market-v1" };
   for (const [id, record] of Object.entries(priorDraftOrder)) {
     next.flags[`draftWins:${id}`] = record.wins;
     next.flags[`draftDiff:${id}`] = record.diff;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DALLAS_2010_MODELED_BUDGET,
+  CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION,
   LEGACY_HISTORIC_TURNAROUND_RULES_VERSION,
   createHistoricTurnaroundSeason,
   historicScenarioForDate,
@@ -128,7 +129,13 @@ describe("historic turnaround challenge contract", () => {
     if (!scenario) throw new Error("2010 Dallas fixture missing");
     const outcomes = Array.from({ length: 12 }, (_, index) => {
       const seed = 201000 + index;
-      const result = simulateUntil(createHistoricTurnaroundSeason(scenario, "Distribution Audit", seed, "2026-11-05"), "recap");
+      const result = simulateUntil(createHistoricTurnaroundSeason(
+        scenario,
+        "Distribution Audit",
+        seed,
+        "2026-11-05",
+        CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION,
+      ), "recap");
       const dallasGames = result.results.filter((game) => game.round === "regular" && (game.home === "DAL" || game.away === "DAL"));
       const pointsFor = dallasGames.reduce((sum, game) => sum + (game.home === "DAL" ? game.homeScore : game.awayScore), 0);
       const pointsAgainst = dallasGames.reduce((sum, game) => sum + (game.home === "DAL" ? game.awayScore : game.homeScore), 0);

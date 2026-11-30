@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
-import { HISTORIC_TURNAROUND_RULES_VERSION, LEGACY_HISTORIC_TURNAROUND_RULES_VERSION, createHistoricTurnaroundSeason, type HistoricTurnaroundScenario } from "@/lib/engine/historic-turnaround";
+import { CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION, HISTORIC_TURNAROUND_RULES_VERSION, LEGACY_HISTORIC_TURNAROUND_RULES_VERSION, createHistoricTurnaroundSeason, type HistoricTurnaroundScenario } from "@/lib/engine/historic-turnaround";
 import { applyAction, simulateUntil, suggestAction, teamRecord, weekMatchup } from "@/lib/engine/season";
 import { teamRatings } from "@/lib/engine/ratings";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 
 function runPolicy(scenario: HistoricTurnaroundScenario, seed: number, policy: "passive" | "deliberate") {
-  let state = createHistoricTurnaroundSeason(scenario, "Difficulty Audit", seed, "2026-11-05");
+  let state = createHistoricTurnaroundSeason(scenario, "Difficulty Audit", seed, "2026-11-05", CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION);
   for (let guard = 0; guard < 400 && state.phase !== "recap" && state.phase !== "fired"; guard += 1) {
     if (state.phase === "regular" && state.activeDecision) {
       const decision = state.activeDecision;
@@ -70,7 +70,7 @@ describe("Turnaround difficulty calibration", () => {
   it("pins the pre-tuning staff-selected baseline", () => {
     const rows = HISTORIC_TURNAROUNDS.map((scenario) => {
       const wins = Array.from({ length: 12 }, (_, index) => {
-        const initial = createHistoricTurnaroundSeason(scenario, "Difficulty Audit", 201000 + index, "2026-11-05");
+        const initial = createHistoricTurnaroundSeason(scenario, "Difficulty Audit", 201000 + index, "2026-11-05", CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION);
         delete initial.flags.turnaroundDifficultyVersion;
         delete initial.flags.turnaroundStrengthAdjustment;
         const state = simulateUntil(initial, "recap");
@@ -129,6 +129,17 @@ describe("Turnaround difficulty calibration", () => {
     const current = createHistoricTurnaroundSeason(scenario, "Version Audit", 201000, "2026-11-05");
     expect(current.flags.turnaroundRulesVersion).toBe(HISTORIC_TURNAROUND_RULES_VERSION);
     expect(current.flags.turnaroundDifficultyVersion).toBe("turnaround-difficulty-v1");
+    expect(current.flags.marketModelVersion).toBe("need-aware-market-v1");
+
+    const calibrated = createHistoricTurnaroundSeason(
+      scenario,
+      "Version Audit",
+      201000,
+      "2026-11-05",
+      CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION,
+    );
+    expect(calibrated.flags.turnaroundDifficultyVersion).toBe("turnaround-difficulty-v1");
+    expect(calibrated.flags.marketModelVersion).toBeUndefined();
 
     const legacy = createHistoricTurnaroundSeason(
       scenario,
@@ -145,7 +156,9 @@ describe("Turnaround difficulty calibration", () => {
 
     expect(migrated.flags.turnaroundRulesVersion).toBe(LEGACY_HISTORIC_TURNAROUND_RULES_VERSION);
     expect(migrated.flags.turnaroundDifficultyVersion).toBeUndefined();
+    expect(migrated.flags.marketModelVersion).toBeUndefined();
     expect(teamRatings(migrated, migrated.teamId)).toEqual(legacyRatings);
+    expect(teamRatings(calibrated, calibrated.teamId)).toEqual(teamRatings(current, current.teamId));
     expect(teamRatings(current, current.teamId).off).toBeLessThan(legacyRatings.off);
     expect(teamRatings(current, current.teamId).def).toBeLessThan(legacyRatings.def);
   });

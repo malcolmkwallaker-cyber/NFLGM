@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { committedPayroll } from "@/lib/engine/cap";
+import { CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION, LEGACY_HISTORIC_TURNAROUND_RULES_VERSION, createHistoricTurnaroundSeason } from "@/lib/engine/historic-turnaround";
+import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { applyAction, createSeason, freeAgencyMarketStatus, freeAgencyNeedPositions, suggestAction, yourRoster } from "@/lib/engine/season";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 import type { SeasonState } from "@/lib/types";
@@ -20,6 +22,18 @@ function outsideMarket(seed: number, room: number, mode: SeasonState["mode"] = "
 }
 
 describe("need-aware outside free agency", () => {
+  it("keeps v2, v3, and unversioned active saves on the legacy market model", () => {
+    const scenario = HISTORIC_TURNAROUNDS.find((candidate) => candidate.id === "den-2022")!;
+    for (const version of [LEGACY_HISTORIC_TURNAROUND_RULES_VERSION, CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION] as const) {
+      const state = createHistoricTurnaroundSeason(scenario, "Market Boundary QA", 2112542067, "2026-11-30", version);
+      expect(state.flags.marketModelVersion).toBeUndefined();
+    }
+    const legacy = createSeason({ teamId: "SEA", gmName: "Existing Save QA", seed: 3199 });
+    delete legacy.flags.marketModelVersion;
+    const reloaded = migrateProfile({ ...freshProfile(), active: "season", season: JSON.parse(JSON.stringify(legacy)) }).season!;
+    expect(reloaded.flags.marketModelVersion).toBeUndefined();
+  });
+
   it("keeps a quarterback in both waves and offers feasible shortage choices with rich cap room", () => {
     let state = outsideMarket(3101, 80);
     expect(freeAgencyNeedPositions(state)).toContain("CB");
