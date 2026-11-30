@@ -15,6 +15,7 @@ describe("versioned local save codes", () => {
     profile.active = "career";
     profile.daily.results.push({ date: "2026-11-29", puzzle: 263, challengeId: "walker-1989", optionId: "trade", grade: "green", percentile: 98, echo: "Recorded" });
     profile.leagues.push({ code: "LOCAL", name: "Local room", mode: "daily", entries: [] });
+    profile.turnaroundBests = [{ challengeDate: "2026-11-30", scenarioId: "det-2008", rulesVersion: "rules-v1", seed: 77, score: 701, finalWins: 10, finalLosses: 7, playoffRound: "divisional", completedAt: "2026-11-30T10:00:00Z" }];
     const code = exportLocalSave(profile, "2026-11-30T12:00:00.000Z");
     expect(code).toMatch(/^RTRSAVE1\./);
     expect(code).not.toContain("private@example.com");
@@ -28,6 +29,7 @@ describe("versioned local save codes", () => {
     expect(decoded.profile.career?.history[0]?.headline).toBe("A recorded legacy season");
     expect(decoded.profile.daily.results).toHaveLength(1);
     expect(decoded.profile.leagues[0]?.code).toBe("LOCAL");
+    expect(decoded.profile.turnaroundBests?.[0]?.score).toBe(701);
   });
 
   it("rejects malformed, damaged, oversized and incompatible codes", () => {

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useGame } from "@/components/profile";
 import { Button } from "@/components/ui/button";
-import { scoreHistoricTurnaround } from "@/lib/engine/historic-turnaround";
+import { HISTORIC_TURNAROUND_RULES_VERSION, scoreHistoricTurnaround } from "@/lib/engine/historic-turnaround";
 import { useTodayTurnaround } from "@/components/game/use-today-turnaround";
 import { formatPlayoffRound } from "@/lib/format";
 import { historicalTurnaroundRoster } from "@/lib/data/historical-rosters";
+import { turnaroundBoardKey } from "@/lib/leaderboard";
 
 export function TurnaroundClient() {
   const today = useTodayTurnaround();
@@ -27,6 +28,7 @@ export function TurnaroundClient() {
         ownerConfidence: complete.meters.owner,
       })
     : null;
+  const todayBest = (profile.turnaroundBests ?? []).find((row) => turnaroundBoardKey(row) === turnaroundBoardKey({ challengeDate: day, scenarioId: scenario.id, rulesVersion: HISTORIC_TURNAROUND_RULES_VERSION, seed }));
 
   function begin() {
     startTurnaround(scenario, seed, day);
@@ -56,6 +58,8 @@ export function TurnaroundClient() {
       ) : (
         <Button onClick={begin} data-testid="start-turnaround">Start the shared setup</Button>
       )}
+
+      {todayBest ? <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm" data-testid="turnaround-personal-best">This device&apos;s best for this exact board: <strong>{todayBest.score}</strong> · {todayBest.finalWins}-{todayBest.finalLosses}. Not a global rank.</p> : null}
 
       <details className="rounded-xl border border-white/10 bg-card p-4 text-sm leading-relaxed text-muted-foreground">
         <summary className="cursor-pointer font-semibold text-foreground">How scoring works</summary>

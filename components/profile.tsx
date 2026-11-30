@@ -13,6 +13,7 @@ import {
 } from "@/lib/engine/historic-turnaround";
 import { activateSaveSlot, startSaveWarning, type SaveSlot } from "@/lib/save-slots";
 import { milestoneEvents } from "@/lib/analytics/milestones";
+import { recordLocalTurnaroundBest } from "@/lib/leaderboard";
 import { trackFirstAction, trackGameStart, trackNamed } from "@/lib/analytics/track";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -147,7 +148,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     try {
       const nextSeason = applyAction(season, action);
       const milestones = milestoneEvents({ beforePhase, afterPhase: nextSeason.phase, action, decisionId });
-      commitProfile(writeSeason(currentProfile, nextSeason));
+      commitProfile(recordLocalTurnaroundBest(writeSeason(currentProfile, nextSeason), nextSeason));
       for (const name of milestones) trackNamed(name);
       trackFirstAction();
     } catch (err) {

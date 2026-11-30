@@ -403,6 +403,17 @@ export interface Profile {
   season: SeasonState | null;
   career: CareerState | null;
   leagues: League[];
+  turnaroundBests?: Array<{
+    challengeDate: string;
+    scenarioId: string;
+    rulesVersion: string;
+    seed: number;
+    score: number;
+    finalWins: number;
+    finalLosses: number;
+    playoffRound: PlayoffRound;
+    completedAt: string;
+  }>;
 }
 
 export type Action =

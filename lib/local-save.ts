@@ -87,7 +87,26 @@ function validPortableProfile(value: unknown): value is PortableProfile {
   if (value.career !== null) {
     if (!isRecord(value.career) || value.career.id === undefined || !Array.isArray(value.career.history) || !validSeason(value.career.season)) return false;
   }
-  return Array.isArray(value.leagues) && value.leagues.length <= 100;
+  if (!Array.isArray(value.leagues) || value.leagues.length > 100) return false;
+  if (value.turnaroundBests !== undefined) {
+    if (!Array.isArray(value.turnaroundBests) || value.turnaroundBests.length > 52) return false;
+    if (!value.turnaroundBests.every((row) => isRecord(row)
+      && /^\d{4}-\d{2}-\d{2}$/.test(String(row.challengeDate ?? ""))
+      && typeof row.scenarioId === "string"
+      && typeof row.rulesVersion === "string"
+      && Number.isInteger(row.seed)
+      && Number.isInteger(row.score)
+      && (row.score as number) >= 0
+      && (row.score as number) <= 1000
+      && Number.isInteger(row.finalWins)
+      && (row.finalWins as number) >= 0
+      && Number.isInteger(row.finalLosses)
+      && (row.finalLosses as number) >= 0
+      && ["missed", "wildcard", "divisional", "conference", "superbowl", "champion"].includes(String(row.playoffRound))
+      && typeof row.completedAt === "string"
+      && Number.isFinite(Date.parse(row.completedAt)))) return false;
+  }
+  return true;
 }
 
 export function exportLocalSave(profile: Profile, exportedAt = new Date().toISOString()): string {
