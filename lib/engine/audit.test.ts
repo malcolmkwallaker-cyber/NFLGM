@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { advanceCareer, createCareer, recordCompletedSeason, retireCareer, takeJob, withJobOffers } from "@/lib/engine/career";
-import { advancedLines, applyAction, applyChampionshipMeterBonus, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, capCutDeadMoney, capSpace, createSeason, draftCapImpact, draftFinishOverage, ensureMinimumRoster, meterImpactPreview, nextCareerCap, ownerGameChange, payroll, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, playerTradeValue, recapDecisionLines, rolloverSeason, rosterDepthWarnings, rosterForDisplay, seasonDrivers, simulateUntil, staffImpactPreview, suggestedCuts, suggestAction, tradeFairness, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, visiblePlayerOverall, yourRoster } from "@/lib/engine/season";
+import { advancedLines, applyAction, applyChampionshipMeterBonus, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capCutDeadMoney, capSpace, createSeason, draftCapImpact, draftFinishOverage, ensureMinimumRoster, meterImpactPreview, nextCareerCap, ownerGameChange, payroll, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, playerTradeValue, recapDecisionLines, rolloverSeason, rosterDepthWarnings, rosterForDisplay, seasonDrivers, simulateUntil, staffImpactPreview, suggestedCuts, suggestAction, tradeFairness, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, visiblePlayerOverall, yourRoster } from "@/lib/engine/season";
 import type { Phase, Player, Pos, SeasonState, TradeOffer } from "@/lib/types";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 import { FREE_TESTING_MODE, hasFullAccess } from "@/lib/access";
@@ -499,12 +499,44 @@ describe("audit regressions", () => {
     setRoom(state, -5);
 
     const cuts = suggestedCuts(state);
+    const plan = campSuggestionPlan(state);
     expect(cuts).not.toContain(protectedPlayer.id);
     expect(cuts).not.toContain(quarterback.id);
     expect(campCapSpaceAfterCuts(state, cuts)).toBeLessThan(0);
+    expect(plan).toMatchObject({ ready: false, capShortfall: 4.9, rosterExcess: 0 });
     expect(campCutProtections(state, protectedPlayer)).toEqual(["Signed this year", "80+ overall"]);
     expect(campCutDeadMoney(state, [protectedPlayer.id])).toBe(4.5);
     expect(campCapSpaceAfterCuts(state, [protectedPlayer.id])).toBe(0.5);
+    const manual = applyAction(state, { type: "camp", cutIds: [protectedPlayer.id] });
+    expect(manual.phase).toBe("regular");
+    expect(yourRoster(manual).some((player) => player.id === protectedPlayer.id)).toBe(false);
+  });
+
+  it("reports an unsatisfiable roster without suggesting lone specialists or minimum-depth cuts", () => {
+    const state = createSeason({ teamId: "SEA", gmName: "Camp Constraint Audit", seed: 3868239877 });
+    state.phase = "camp";
+    const roster = campDepthRoster();
+    const kicker = roster.find((player) => player.pos === "K")!;
+    const quarterback = roster.find((player) => player.pos === "QB")!;
+    roster.push(
+      { ...roster.find((player) => player.pos === "WR")!, id: "protected-signing", ovr: 65 },
+      { ...roster.find((player) => player.pos === "CB")!, id: `draft-p-${state.year}-protected`, ovr: 65, drafted: true },
+      { ...roster.find((player) => player.pos === "OL")!, id: "protected-starter", ovr: 82 },
+      { ...roster.find((player) => player.pos === "RB")!, id: "protected-rb", ovr: 81 },
+    );
+    state.flags["signed:protected-signing"] = state.year;
+    state.teams.SEA.roster = roster;
+    setRoom(state, -30);
+
+    const plan = campSuggestionPlan(state);
+    expect(plan.ready).toBe(false);
+    expect(plan.capShortfall).toBeGreaterThan(0);
+    expect(plan.cutIds).not.toContain(kicker.id);
+    expect(plan.cutIds).not.toContain(quarterback.id);
+    expect(plan.cutIds).not.toContain("protected-signing");
+    expect(plan.cutIds).not.toContain(`draft-p-${state.year}-protected`);
+    expect(plan.cutIds).not.toContain("protected-starter");
+    expect(plan.cutIds).not.toContain("protected-rb");
   });
 
   it("does not celebrate or blame a drafted player in the recap after that player was cut", () => {

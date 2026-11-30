@@ -13,7 +13,7 @@ import { capSpace, committedPayroll, marketAsk, offerYears, salaryScale } from "
 import { ROLE_LABEL } from "@/lib/data/staff";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -946,6 +946,7 @@ function Camp({
   const selected = new Set(cutIds);
   const selectedPlayers = roster.filter((player) => selected.has(player.id));
   const deadMoney = campCutDeadMoney(season, cutIds);
+  const safeSuggestion = campSuggestionPlan(season);
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between">
@@ -955,13 +956,26 @@ function Camp({
       <p className="text-sm text-muted-foreground">Check the players you are cutting. Land between 22 and 26, and keep a quarterback.</p>
       <p className="text-xs text-muted-foreground">Drafted rookie contracts already count against the cap. Projected room after these cuts and their dead-money charges: {money(campCapSpace)}.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" onClick={onSuggest}>Select suggested cuts</Button>
+        <Button type="button" variant="outline" onClick={onSuggest}>Select safe suggested cuts</Button>
         <Button type="button" variant="outline" onClick={onClear} disabled={!cutIds.length}>Clear all</Button>
         <span className="text-xs text-muted-foreground">{cutIds.length ? `${cutIds.length} selected to cut` : "No cuts selected yet"}</span>
       </div>
       {cutIds.length ? (
         <p className="text-xs text-amber-100">Estimated added dead money: {money(deadMoney)}. Replacement-level and minimum contracts can be released without a charge.</p>
       ) : null}
+      {safeSuggestion.ready ? (
+        <p className="text-xs text-muted-foreground">
+          Safe suggestions preserve this year&apos;s signings and draft picks, every 80+ player, and the listed position minimums. You can still review or change every selection.
+        </p>
+      ) : (
+        <p role="status" className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-sm text-amber-100" data-testid="camp-suggestion-blocked">
+          Safe suggestions cannot finish this roster without touching a protected player or dropping below a position minimum.
+          {safeSuggestion.rosterExcess ? ` ${safeSuggestion.rosterExcess} more roster spot${safeSuggestion.rosterExcess === 1 ? "" : "s"} must be cleared.` : ""}
+          {safeSuggestion.capShortfall > 0.05 ? ` ${money(safeSuggestion.capShortfall)} more cap room is required.` : ""}
+          {safeSuggestion.depthWarnings.length ? ` Protected minimums: ${safeSuggestion.depthWarnings.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ")}.` : ""}
+          {" "}Review a manual cut below; protected labels and dead money stay visible before confirmation.
+        </p>
+      )}
       {!keptQb ? <p className="rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm">Keep at least one quarterback before opening the season.</p> : null}
       {season.capMode === "hard" && campCapSpace < -0.05 ? (
         <p role="status" className="rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-100">
@@ -1041,10 +1055,15 @@ function Camp({
             <div><dt className="text-muted-foreground">Added dead money</dt><dd>{money(deadMoney)}</dd></div>
             <div><dt className="text-muted-foreground">Projected cap room</dt><dd>{money(campCapSpace)}</dd></div>
           </dl>
+          {depthWarnings.length ? (
+            <p role="alert" className="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
+              Manual depth override: {depthWarnings.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ")}. The game permits this roster, but you are confirming less than the recommended position minimums.
+            </p>
+          ) : null}
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />}>Back to camp</DialogClose>
             <Button data-sound="success" disabled={!campOk} onClick={() => { setReviewOpen(false); onSubmit(); }}>
-              Confirm cuts and open season
+              {depthWarnings.length ? "Confirm depth override and open season" : "Confirm cuts and open season"}
             </Button>
           </DialogFooter>
         </DialogContent>
