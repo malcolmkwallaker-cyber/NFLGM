@@ -126,17 +126,105 @@ const ORDERED_SPECS = Array.from({ length: MAX_CATEGORY_COUNT }, (_, index) =>
   CATEGORY_ORDER.map((category) => SPECS.filter((spec) => spec.category === category)[index]).filter((spec): spec is Spec => Boolean(spec)),
 ).flat();
 
-export const FICTIONAL_DAILY_CHALLENGES: DailyChallenge[] = ORDERED_SPECS.map((spec, index) => ({
-  id: `fictional-${String(index + 1).padStart(3, "0")}`,
-  fictional: true,
-  category: spec.category,
-  year: 0,
-  team: "SIM",
-  teamName: "Fictional franchise",
-  title: spec.title,
-  situation: `${spec.situation} This is an original fictional scenario; no real team, player, or historical outcome is implied.`,
-  question: `What is your call on “${spec.title}”?`,
-  actualOptionId: "best",
-  whatHappened: "There is no real-world result to imitate. The grade rewards a repeatable process: price the downside, preserve useful options, and connect the move to a specific roster plan.",
-  options: OPTION_SETS[spec.category][0].map((option) => ({ ...option })),
-}));
+const CENTER_DEADLINE_OPTIONS: DailyOption[] = [
+  {
+    id: "promote-ps",
+    label: "Promote Malik Torres from the practice squad",
+    detail: "Spend $450K, leaving $1.95M, and trust an inexperienced center who already knows the calls.",
+    grade: "yellow",
+    score: 76,
+    popularity: 0.27,
+    why: "The low-cost move preserves flexibility, but it accepts the largest protection risk in the most important remaining game.",
+    echo: "A development-first GM",
+    simulation: {
+      version: 1,
+      conditionsId: "mercer-week-14-v1",
+      capDeltaMillions: -0.45,
+      capAfterMillions: 1.95,
+      opponent: "8–4 division rival",
+      gameResult: "Loss, 20–17",
+      summary: "Torres settles after two early protection errors, but one missed interior pressure ends the final drive at midfield.",
+    },
+  },
+  {
+    id: "sign-veteran",
+    label: "Sign veteran center Andre Bell",
+    detail: "Spend $1.8M, leaving $600K, for a stable starter who needs a crash course in the protection language.",
+    grade: "green",
+    score: 91,
+    popularity: 0.38,
+    why: "The veteran uses most of the cushion, but directly reduces the protection risk without weakening another starting spot.",
+    echo: "A win-now roster manager",
+    simulation: {
+      version: 1,
+      conditionsId: "mercer-week-14-v1",
+      capDeltaMillions: -1.8,
+      capAfterMillions: 0.6,
+      opponent: "8–4 division rival",
+      gameResult: "Win, 23–20",
+      summary: "Bell keeps the interior clean enough for two late scoring drives; one protection mix-up costs a sack but not the game.",
+    },
+  },
+  {
+    id: "move-guard",
+    label: "Move starting guard Jonah Price to center",
+    detail: "Preserve all $2.4M of room, but replace Price at guard with a reserve who has not started this season.",
+    grade: "red",
+    score: 37,
+    popularity: 0.2,
+    why: "The line keeps an experienced communicator at center, but solving one vacancy by creating another exposes the same protection problem.",
+    echo: "A flexibility-first GM",
+    simulation: {
+      version: 1,
+      conditionsId: "mercer-week-14-v1",
+      capDeltaMillions: 0,
+      capAfterMillions: 2.4,
+      opponent: "8–4 division rival",
+      gameResult: "Loss, 24–21",
+      summary: "Price handles the calls, but the new right guard allows two pressures and the rival converts the short fields into ten points.",
+    },
+  },
+  {
+    id: "trade-backup",
+    label: "Trade a 2028 sixth for backup center Devin Cole",
+    detail: "Take on $1.1M, leaving $1.3M, for an experienced reserve who has 48 hours to learn the protection language.",
+    grade: "orange",
+    score: 61,
+    popularity: 0.15,
+    why: "Cole offers more experience than the practice-squad path, but the short install and draft cost make this a weaker use of resources than the veteran signing.",
+    echo: "A deadline value shopper",
+    simulation: {
+      version: 1,
+      conditionsId: "mercer-week-14-v1",
+      capDeltaMillions: -1.1,
+      capAfterMillions: 1.3,
+      opponent: "8–4 division rival",
+      gameResult: "Loss, 21–20",
+      summary: "Cole steadies the run game, but a late protection check arrives too slowly and the final red-zone drive stalls on fourth down.",
+    },
+  },
+];
+
+export const FICTIONAL_DAILY_CHALLENGES: DailyChallenge[] = ORDERED_SPECS.map((spec, index) => {
+  const centerDeadline = spec.title === "Deadline help at center";
+  return {
+    id: `fictional-${String(index + 1).padStart(3, "0")}`,
+    fictional: true,
+    category: spec.category,
+    year: 0,
+    team: "SIM",
+    teamName: "Fictional franchise",
+    title: centerDeadline ? "Two weeks without Eli Mercer" : spec.title,
+    situation: centerDeadline
+      ? "Starting center Eli Mercer is out for two weeks. Your 7–5 club hosts an 8–4 division rival with $2.4M in cap room, and the roster decision is due Saturday at 4 p.m. local time. This is an original fictional scenario; no real team, player, or historical outcome is implied."
+      : `${spec.situation} This is an original fictional scenario; no real team, player, or historical outcome is implied.`,
+    question: centerDeadline ? "How do you cover center for the division game?" : `What is your call on “${spec.title}”?`,
+    actualOptionId: centerDeadline ? "sign-veteran" : "best",
+    whatHappened: centerDeadline
+      ? "This is a deterministic simulation, not a real-world result. Every option uses the same opponent and game conditions; the process grade is authored separately from the simulated matchup result."
+      : "There is no real-world result to imitate. The grade rewards a repeatable process: price the downside, preserve useful options, and connect the move to a specific roster plan.",
+    options: centerDeadline
+      ? CENTER_DEADLINE_OPTIONS.map((option) => ({ ...option, simulation: option.simulation ? { ...option.simulation } : undefined }))
+      : OPTION_SETS[spec.category][0].map((option) => ({ ...option })),
+  };
+});

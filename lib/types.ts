@@ -322,6 +322,17 @@ export interface DailyOption {
   popularity: number;
   why: string;
   echo: string;
+  simulation?: DailySimulationOutcome;
+}
+
+export interface DailySimulationOutcome {
+  version: number;
+  conditionsId: string;
+  capDeltaMillions: number;
+  capAfterMillions: number;
+  opponent: string;
+  gameResult: string;
+  summary: string;
 }
 
 export interface DailyChallenge {
@@ -347,6 +358,7 @@ export interface DailyResult {
   grade: GradeColor;
   percentile: number;
   echo: string;
+  outcomeSnapshot?: DailySimulationOutcome;
 }
 
 export interface LeagueEntry {
@@ -382,6 +394,7 @@ export interface Profile {
     lastPlayed: string | null;
     freezeTokens?: number;
     frozenDates?: string[];
+    completedCount?: number;
     results: DailyResult[];
   };
   active: "season" | "career" | null;

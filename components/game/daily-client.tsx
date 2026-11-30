@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { dailyOptionOrder, GRADE_EMOJI, GRADE_WORD, optionById } from "@/lib/engine/daily";
+import { challengeById, DAILY_CALENDAR_V1_IDS, dailyOptionOrder, GRADE_EMOJI, GRADE_WORD, optionById } from "@/lib/engine/daily";
 import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
 import { dailyShareText } from "@/lib/share";
 import { useGame } from "@/components/profile";
@@ -34,22 +34,23 @@ export function DailyClient({
   puzzle: number;
   challengeId: string;
 }) {
-  const { profile, ready, playDaily } = useGame();
+  const { profile, ready, playDaily, error, clearError } = useGame();
   const [locked, setLocked] = useState<string | null>(null);
   const [showModes, setShowModes] = useState(false);
   const resultRef = useRef<HTMLElement>(null);
   const promptedRef = useRef(false);
   const today = day;
-  const challenge = DAILY_CHALLENGES.find((item) => item.id === challengeId) ?? DAILY_CHALLENGES[0];
-  const saved = profile.daily.results.find((row) => row.date === today);
-  const optionId = saved?.optionId ?? locked;
-  const option = optionId ? optionById(challenge, optionId) : null;
-  const displayedOptions = dailyOptionOrder(challenge, today);
+  const scheduledChallenge = challengeById(challengeId) ?? DAILY_CHALLENGES[0];
+  const result = profile.daily.results.find((row) => row.date === today);
+  const savedChallenge = result ? challengeById(result.challengeId) : null;
+  const challenge = savedChallenge ?? scheduledChallenge;
+  const optionId = result?.optionId ?? locked;
+  const option = optionId && (!result || savedChallenge) ? optionById(challenge, optionId) : null;
+  const displayedOptions = result && !savedChallenge ? [] : dailyOptionOrder(challenge, today);
   const bestAlternative = option
     ? challenge.options.filter((item) => item.id !== option.id).sort((a, b) => b.score - a.score)[0]
     : null;
-  const revealed = Boolean(saved) || Boolean(locked && option);
-  const result = profile.daily.results.find((row) => row.date === today);
+  const revealed = Boolean(result) || Boolean(locked && option);
   const promptId = result ? `${result.date}:${result.challengeId}:${result.optionId}` : null;
 
   useEffect(() => {
@@ -98,9 +99,8 @@ export function DailyClient({
   if (!ready) return <p className="text-sm text-muted-foreground">Setting the board…</p>;
 
   function choose(id: string) {
-    if (saved || locked) return;
-    setLocked(id);
-    playDaily(id, today);
+    if (result || locked) return;
+    if (playDaily({ optionId: id, day: today, challengeId: challenge.id })) setLocked(id);
   }
 
   const recent = profile.daily.results.slice(-12);
@@ -115,22 +115,42 @@ export function DailyClient({
       frozen: profile.daily.frozenDates?.includes(key) ?? false,
     };
   });
+  const resultGrade = result?.grade ?? option?.grade ?? null;
+  const resultPuzzle = result?.puzzle || puzzle;
+  const outcome = result?.outcomeSnapshot;
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <header>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-primary">Daily #{puzzle} · {today}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Badge variant="outline">{challenge.category}</Badge>
-          <Badge variant="secondary">
-            {challenge.fictional ? "Fictional front office" : `${challenge.year} ${challenge.team}`}
-          </Badge>
+      {error ? (
+        <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-amber-300/50 bg-amber-300/10 p-3 text-sm">
+          <span>{error}</span>
+          <button type="button" className="text-xs uppercase tracking-wider text-muted-foreground" onClick={clearError}>Dismiss</button>
         </div>
-        <h2 className="mt-3 font-display text-4xl leading-none tracking-wide sm:text-5xl">{challenge.title}</h2>
+      ) : null}
+      <header data-testid="daily-board-header">
+        <p className="text-[11px] uppercase tracking-[0.2em] text-primary">Daily #{resultPuzzle} · {today} UTC</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Badge variant="outline">{savedChallenge || !result ? challenge.category : "Archived"}</Badge>
+          <Badge variant="secondary">
+            {result && !savedChallenge ? "Preserved saved result" : challenge.fictional ? "Fictional front office" : `${challenge.year} ${challenge.team}`}
+          </Badge>
+          {challenge.options.some((item) => item.simulation) ? <Badge variant="secondary">Simulation</Badge> : null}
+        </div>
+        <h2 className="mt-3 font-display text-4xl leading-none tracking-wide sm:text-5xl">
+          {result && !savedChallenge ? "Saved Daily result" : challenge.title}
+        </h2>
       </header>
 
-      <p className="text-sm leading-relaxed text-muted-foreground">{challenge.situation}</p>
-      <p className="text-base font-medium">{challenge.question}</p>
+      {result && !savedChallenge ? (
+        <p className="rounded-xl border border-white/10 bg-card p-4 text-sm text-muted-foreground">
+          The original challenge is no longer in this catalog. Your saved grade is preserved for <span className="text-foreground">{result.challengeId}</span>, option <span className="text-foreground">{result.optionId}</span>; no replacement choice has been inferred.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm leading-relaxed text-muted-foreground">{challenge.situation}</p>
+          <p className="text-base font-medium">{challenge.question}</p>
+        </>
+      )}
 
       <div className="space-y-2">
         {displayedOptions.map((item) => {
@@ -165,7 +185,7 @@ export function DailyClient({
         })}
       </div>
 
-      {result && option ? (
+      {result && resultGrade ? (
         <div className="space-y-4">
           <section
             ref={resultRef}
@@ -174,36 +194,52 @@ export function DailyClient({
             className="reveal-panel scroll-mt-20 rounded-2xl border bg-card p-4 outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <p data-testid="daily-result-verdict" className="font-display text-2xl tracking-wide" role="status">
-              {option.grade === "green" ? "You got the call right." : "Not the best call this time."}
+              {resultGrade === "green" ? "You got the call right." : "Not the best call this time."}
             </p>
-            <p className="mt-3 text-xs uppercase tracking-[0.16em] text-primary">{challenge.fictional ? "Decision review" : "What happened"}</p>
-            <p className="mt-2 text-sm leading-relaxed">{challenge.whatHappened}</p>
-            <p className="mt-3 text-sm text-muted-foreground">
-              {challenge.fictional
-                ? `This grade scores the decision process described in this original fictional scenario. It is not a claim about a real event. The call resembles ${naturalizeEcho(option.echo)}.`
-                : `This grade is hindsight. It scores how the move turned out, not whether it was the percentage play on the day. The call resembles ${option.echo}.`}
-            </p>
+            {savedChallenge ? (
+              <>
+                <p className="mt-3 text-xs uppercase tracking-[0.16em] text-primary">{challenge.fictional ? "Decision review" : "What happened"}</p>
+                <p className="mt-2 text-sm leading-relaxed">{challenge.whatHappened}</p>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {option
+                    ? challenge.fictional
+                      ? `This authored process grade is separate from matchup luck. It is not a claim about a real event. The call resembles ${naturalizeEcho(result.echo || option.echo)}.`
+                      : `This grade is hindsight. It scores how the move turned out, not whether it was the percentage play on the day. The call resembles ${result.echo || option.echo}.`
+                    : `The saved option “${result.optionId}” is no longer available. Its ${GRADE_WORD[resultGrade]} grade and streak behavior remain preserved; no current option was substituted.`}
+                </p>
+              </>
+            ) : null}
+            {outcome ? (
+              <div data-testid="daily-simulation-outcome" className="mt-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
+                <p className="text-xs uppercase tracking-[0.16em] text-primary">Simulation · snapshot v{outcome.version}</p>
+                <p className="mt-2 font-medium">{outcome.gameResult} vs. {outcome.opponent}</p>
+                <p className="mt-1 text-muted-foreground">{outcome.summary}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Cap effect: {outcome.capDeltaMillions === 0 ? "$0" : `−$${Math.abs(outcome.capDeltaMillions)}M`} · {outcome.capAfterMillions === 0 ? "$0" : `$${outcome.capAfterMillions}M`} remaining
+                </p>
+              </div>
+            ) : null}
             {bestAlternative ? (
               <p className="mt-3 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-muted-foreground">
                 <span className="text-foreground">Compare another path:</span> {bestAlternative.label} — {bestAlternative.why}
               </p>
             ) : null}
-            <p className="mt-3 font-display text-2xl tracking-wide">{GRADE_EMOJI[option.grade]} · Streak {profile.daily.streak}</p>
+            <p className="mt-3 font-display text-2xl tracking-wide">{GRADE_EMOJI[resultGrade]} · Streak {profile.daily.streak}</p>
             <p className="text-xs text-muted-foreground">This result and streak are saved on this device. No global rank is shown because scores are not uploaded.</p>
           </section>
           <ShareCard
-            kicker={`Daily #${puzzle} · ${challenge.category}`}
-            title={GRADE_WORD[option.grade]}
-            grade={option.grade}
-            line={`${GRADE_EMOJI[option.grade]} · streak ${profile.daily.streak}`}
+            kicker={`Daily #${resultPuzzle} · ${savedChallenge ? challenge.category : "Archived"}`}
+            title={GRADE_WORD[resultGrade]}
+            grade={resultGrade}
+            line={`${GRADE_EMOJI[resultGrade]} · streak ${profile.daily.streak}`}
             text={dailyShareText({
-              puzzle,
-              category: challenge.category,
-              grade: option.grade,
+              puzzle: resultPuzzle,
+              category: savedChallenge ? challenge.category : "Archived",
+              grade: resultGrade,
               streak: profile.daily.streak,
               date: today,
-              challengeId: challenge.id,
-              optionId: option.id,
+              challengeId: result.challengeId,
+              optionId: result.optionId,
             })}
           />
           {showModes ? (
@@ -216,7 +252,7 @@ export function DailyClient({
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.18em] text-primary">Your result is saved</p>
                   <h2 className="mt-1 font-display text-2xl tracking-wide">
-                    {option.grade === "green" ? "Ready to run the whole team?" : "Make the next call from the big chair."}
+                    {resultGrade === "green" ? "Ready to run the whole team?" : "Make the next call from the big chair."}
                   </h2>
                   <p className="mt-2 text-sm text-muted-foreground">
                     Try a one-year run or build a multi-season career. Both are free to play.
@@ -268,7 +304,7 @@ export function DailyClient({
             ? recent.map((row) => GRADE_EMOJI[row.grade]).join("")
             : "No cards yet"}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">{DAILY_CHALLENGES.length} challenges in the rotation. A new one at midnight UTC.</p>
+        <p className="mt-1 text-xs text-muted-foreground">{DAILY_CALENDAR_V1_IDS.length} challenges in calendar v1. A new one at midnight UTC.</p>
       </section>
 
       <section className="rounded-xl border border-white/10 bg-card p-4" aria-label="Seven-day Daily calendar">

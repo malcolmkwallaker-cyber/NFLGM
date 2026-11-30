@@ -1,10 +1,34 @@
 import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
 import { hashSeed } from "@/lib/engine/rng";
-import type { DailyChallenge, DailyOption, GradeColor } from "@/lib/types";
+import type { DailyChallenge, DailyOption, DailyResult, GradeColor, Profile } from "@/lib/types";
 
 export const DAILY_EPOCH = Date.UTC(2026, 2, 11);
 export const DAILY_EXPANSION_DATE = "2026-10-24";
-const LEGACY_CHALLENGE_COUNT = 33;
+export const LEGACY_DAILY_IDS = [
+  "walker-1989", "rg3-2012", "ricky-1999", "eli-2004", "trubisky-2017", "mahomes-2017",
+  "lance-2021", "young-2023", "love-2020", "tua-2020", "lamar-2018", "lt-2001", "goff-2016",
+  "manziel-2014", "russell-2007", "peyton-1998", "wilson-2022", "stafford-2021", "hopkins-2020",
+  "brown-2018", "moss-2007", "jimmy-2017", "rodgers-2023", "brady-2020", "wilson-2012", "dak-2016",
+  "bradford-2015", "gruden-2002", "elway-1983", "luck-2011", "julio-2011", "osweiler-2016", "daniels-2024",
+] as const;
+
+// Calendar v1 is immutable. New candidates may be added to the catalog, but a
+// released calendar changes only by introducing a separately versioned ID list.
+export const DAILY_CALENDAR_V1_IDS = [
+  ...LEGACY_DAILY_IDS,
+  "fictional-001", "fictional-002", "fictional-003", "fictional-004", "fictional-005", "fictional-006",
+  "fictional-007", "fictional-008", "fictional-009", "fictional-010", "fictional-011", "fictional-012",
+  "fictional-013", "fictional-014", "fictional-015", "fictional-016", "fictional-017", "fictional-018",
+  "fictional-019", "fictional-020", "fictional-021", "fictional-022", "fictional-023", "fictional-024",
+  "fictional-025", "fictional-026", "fictional-027", "fictional-028", "fictional-029", "fictional-030",
+  "fictional-031", "fictional-032", "fictional-033", "fictional-034", "fictional-035", "fictional-036",
+  "fictional-037", "fictional-038", "fictional-039", "fictional-040", "fictional-041", "fictional-042",
+  "fictional-043", "fictional-044", "fictional-045", "fictional-046", "fictional-047", "fictional-048",
+  "fictional-049", "fictional-050", "fictional-051", "fictional-052", "fictional-053", "fictional-054",
+  "fictional-055", "fictional-056", "fictional-057", "fictional-058", "fictional-059", "fictional-060",
+  "fictional-061", "fictional-062", "fictional-063", "fictional-064", "fictional-065", "fictional-066",
+  "fictional-067", "fictional-068",
+] as const;
 
 export function utcDay(date = new Date()): string {
   return date.toISOString().slice(0, 10);
@@ -15,19 +39,30 @@ export function puzzleNumber(date = new Date()): number {
   return Math.floor((utc - DAILY_EPOCH) / 86400000);
 }
 
-export function challengeForDate(date = new Date()): { challenge: DailyChallenge; puzzle: number } {
+export function challengeIdForDate(date = new Date()): string {
   const puzzle = puzzleNumber(date);
-  const count = DAILY_CHALLENGES.length;
   const day = utcDay(date);
   const expansionPuzzle = puzzleNumber(new Date(`${DAILY_EXPANSION_DATE}T00:00:00Z`));
   const idx = day < DAILY_EXPANSION_DATE
-    ? ((puzzle % LEGACY_CHALLENGE_COUNT) + LEGACY_CHALLENGE_COUNT) % LEGACY_CHALLENGE_COUNT
-    : ((LEGACY_CHALLENGE_COUNT + puzzle - expansionPuzzle) % count + count) % count;
-  return { challenge: DAILY_CHALLENGES[idx] as DailyChallenge, puzzle };
+    ? ((puzzle % LEGACY_DAILY_IDS.length) + LEGACY_DAILY_IDS.length) % LEGACY_DAILY_IDS.length
+    : ((LEGACY_DAILY_IDS.length + puzzle - expansionPuzzle) % DAILY_CALENDAR_V1_IDS.length + DAILY_CALENDAR_V1_IDS.length) % DAILY_CALENDAR_V1_IDS.length;
+  return (day < DAILY_EXPANSION_DATE ? LEGACY_DAILY_IDS[idx] : DAILY_CALENDAR_V1_IDS[idx]) as string;
 }
 
-export function optionById(challenge: DailyChallenge, optionId: string): DailyOption {
-  return challenge.options.find((o) => o.id === optionId) ?? challenge.options[0];
+export function challengeForDate(date = new Date(), catalog: DailyChallenge[] = DAILY_CHALLENGES): { challenge: DailyChallenge; puzzle: number } {
+  const puzzle = puzzleNumber(date);
+  const challengeId = challengeIdForDate(date);
+  const challenge = catalog.find((item) => item.id === challengeId);
+  if (!challenge) throw new Error(`Daily calendar references missing challenge: ${challengeId}`);
+  return { challenge, puzzle };
+}
+
+export function challengeById(challengeId: string, catalog: DailyChallenge[] = DAILY_CHALLENGES): DailyChallenge | null {
+  return catalog.find((item) => item.id === challengeId) ?? null;
+}
+
+export function optionById(challenge: DailyChallenge, optionId: string): DailyOption | null {
+  return challenge.options.find((o) => o.id === optionId) ?? null;
 }
 
 export function dailyOptionOrder(challenge: DailyChallenge, day: string): DailyOption[] {
@@ -38,6 +73,7 @@ export function dailyOptionOrder(challenge: DailyChallenge, day: string): DailyO
 
 export function percentileFor(challenge: DailyChallenge, optionId: string): number {
   const mine = optionById(challenge, optionId);
+  if (!mine) return 0;
   const worse = challenge.options
     .filter((o) => o.score < mine.score)
     .reduce((sum, o) => sum + o.popularity, 0);
@@ -92,5 +128,64 @@ export function advanceDailyProgress(input: {
     streak,
     freezeTokens: Math.min(2, input.freezeTokens - (useFreeze ? 1 : 0) + earned),
     frozenDates: useFreeze ? [...input.frozenDates, prior].slice(-30) : input.frozenDates,
+  };
+}
+
+export type DailyChoiceResult =
+  | { status: "accepted"; profile: Profile; result: DailyResult }
+  | { status: "already-played" | "stale-board" | "board-mismatch" | "unknown-option"; profile: Profile };
+
+export function applyDailyChoice(profile: Profile, input: {
+  day: string;
+  challengeId: string;
+  optionId: string;
+  currentDay: string;
+}): DailyChoiceResult {
+  if (profile.daily.results.some((row) => row.date === input.day)) {
+    return { status: "already-played", profile };
+  }
+  if (input.currentDay !== input.day) return { status: "stale-board", profile };
+
+  const { challenge, puzzle } = challengeForDate(new Date(`${input.day}T12:00:00Z`));
+  if (challenge.id !== input.challengeId) return { status: "board-mismatch", profile };
+  const option = optionById(challenge, input.optionId);
+  if (!option) return { status: "unknown-option", profile };
+
+  const completedBefore = profile.daily.completedCount
+    ?? new Set(profile.daily.results.map((row) => row.date)).size;
+  const progress = advanceDailyProgress({
+    lastPlayed: profile.daily.lastPlayed,
+    streak: profile.daily.streak,
+    freezeTokens: profile.daily.freezeTokens ?? 0,
+    frozenDates: profile.daily.frozenDates ?? [],
+    today: input.day,
+    completedBefore,
+  });
+  const result: DailyResult = {
+    date: input.day,
+    puzzle,
+    challengeId: challenge.id,
+    optionId: option.id,
+    grade: option.grade,
+    percentile: option.score,
+    echo: option.echo,
+    outcomeSnapshot: option.simulation ? structuredClone(option.simulation) : undefined,
+  };
+  return {
+    status: "accepted",
+    result,
+    profile: {
+      ...profile,
+      daily: {
+        ...profile.daily,
+        streak: progress.streak,
+        bestStreak: Math.max(profile.daily.bestStreak, progress.streak),
+        lastPlayed: input.day,
+        freezeTokens: progress.freezeTokens,
+        frozenDates: progress.frozenDates,
+        completedCount: completedBefore + 1,
+        results: [...profile.daily.results, result].slice(-180),
+      },
+    },
   };
 }

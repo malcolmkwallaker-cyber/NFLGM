@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
-import { Barlow_Condensed, Outfit } from "next/font/google";
+import "@fontsource/outfit/latin.css";
+import "@fontsource/barlow-condensed/latin-500.css";
+import "@fontsource/barlow-condensed/latin-600.css";
+import "@fontsource/barlow-condensed/latin-700.css";
 import { ProfileProvider } from "@/components/profile";
 import { Shell } from "@/components/game/shell";
 import "./globals.css";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const display = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display-face",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://runtheroster.com"),
@@ -44,7 +36,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${outfit.variable} ${display.variable} dark h-full antialiased`}>
+    <html lang="en" className="dark h-full antialiased">
       <body className="min-h-full">
         <ProfileProvider>
           <Shell>{children}</Shell>

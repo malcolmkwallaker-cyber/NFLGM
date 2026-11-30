@@ -12,7 +12,7 @@ export function freshProfile(name = "GM"): Profile {
     pro: false,
     email: "",
     settings: { experimentalNarrative: false, testerMode: false, soundEnabled: true, soundVolume: 0.45 },
-    daily: { streak: 0, bestStreak: 0, lastPlayed: null, freezeTokens: 0, frozenDates: [], results: [] },
+    daily: { streak: 0, bestStreak: 0, lastPlayed: null, freezeTokens: 0, frozenDates: [], completedCount: 0, results: [] },
     active: null,
     season: null,
     career: null,
@@ -27,7 +27,9 @@ export function loadProfile(): Profile {
     if (!raw) return freshProfile();
     const parsed = JSON.parse(raw) as Profile;
     if (parsed.version !== 1) return freshProfile();
-    return migrateProfile({ ...freshProfile(), ...parsed, daily: { ...freshProfile().daily, ...parsed.daily } });
+    const daily = { ...freshProfile().daily, ...parsed.daily };
+    if (!Object.prototype.hasOwnProperty.call(parsed.daily ?? {}, "completedCount")) delete daily.completedCount;
+    return migrateProfile({ ...freshProfile(), ...parsed, daily });
   } catch {
     return freshProfile();
   }
@@ -46,6 +48,9 @@ export function migrateProfile(profile: Profile): Profile {
   next.settings.soundVolume = Math.max(0, Math.min(1, Number(next.settings.soundVolume ?? 0.45)));
   next.daily.freezeTokens ??= 0;
   next.daily.frozenDates ??= [];
+  // Retained dates are a lower bound for legacy lifetime progress. Never infer
+  // completions beyond the 180 rows we actually have and never backfill rewards.
+  next.daily.completedCount ??= new Set(next.daily.results.map((row) => row.date)).size;
   const seasons = [next.season, next.career?.season].filter((season) => season !== null && season !== undefined);
   for (const season of seasons) {
     season.restructuredIds ??= [];
