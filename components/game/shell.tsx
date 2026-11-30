@@ -177,4 +177,3 @@ function DesktopMenu({ label, links, path }: { label: string; links: readonly { 
     </details>
   );
 }
-
