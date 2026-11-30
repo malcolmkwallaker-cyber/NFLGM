@@ -58,7 +58,7 @@ export function HomeStaticIntro() {
               href={mode.href}
               className="mode-reel flex min-h-48 flex-col rounded-xl border p-4 transition-transform hover:-translate-y-0.5 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <span className="text-[11px] uppercase tracking-[0.18em] text-primary">{mode.kicker} · Free</span>
+              <span className="text-[11px] uppercase tracking-[0.18em] text-primary">{mode.kicker}</span>
               <span className="mt-2 block font-display text-3xl tracking-wide">{mode.title}</span>
               <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">{mode.body}</span>
               <span className="mt-auto block pt-5 text-sm font-medium text-primary">Open mode →</span>
