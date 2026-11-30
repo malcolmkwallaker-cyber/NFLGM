@@ -192,6 +192,8 @@ export interface Prospect {
   trueOvr: number;
   perceived: number;
   blurb: string;
+  measurable?: string;
+  strength?: string;
 }
 
 export interface DraftPick {
