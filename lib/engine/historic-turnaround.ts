@@ -7,9 +7,11 @@ import { teamRatings } from "@/lib/engine/ratings";
 export const DALLAS_2010_MODELED_BUDGET = 225;
 
 export const LEGACY_HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v2-original-rosters";
-export const HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v3-calibrated-difficulty";
+export const CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v3-calibrated-difficulty";
+export const HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v4-need-aware-market";
 export const HISTORIC_TURNAROUND_RULES_VERSIONS = [
   LEGACY_HISTORIC_TURNAROUND_RULES_VERSION,
+  CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION,
   HISTORIC_TURNAROUND_RULES_VERSION,
 ] as const;
 export type HistoricTurnaroundRulesVersion = (typeof HISTORIC_TURNAROUND_RULES_VERSIONS)[number];
@@ -95,10 +97,11 @@ export function createHistoricTurnaroundSeason(
   season.flags.turnaroundScenarioId = scenario.id;
   season.flags.turnaroundDate = day;
   season.flags.turnaroundRulesVersion = rulesVersion;
-  if (rulesVersion === HISTORIC_TURNAROUND_RULES_VERSION) {
+  if (rulesVersion !== LEGACY_HISTORIC_TURNAROUND_RULES_VERSION) {
     season.flags.turnaroundDifficultyVersion = "turnaround-difficulty-v1";
     season.flags.turnaroundStrengthAdjustment = TURNAROUND_STRENGTH_ADJUSTMENT[scenario.id] ?? 0;
   }
+  if (rulesVersion !== HISTORIC_TURNAROUND_RULES_VERSION) delete season.flags.marketModelVersion;
   season.flags.turnaroundSeed = seed;
   season.flags.historicalRosterScenarioId = definition.scenarioId;
   season.flags.historicalRosterConvention = definition.convention;
