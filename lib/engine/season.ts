@@ -342,7 +342,7 @@ export function createSeason(input: {
     firedReason: null,
     grade: null,
     log: [],
-    flags: { marketModelVersion: "need-aware-market-v1" },
+    flags: { marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1" },
     teamMod: 0,
   };
 
@@ -3870,7 +3870,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
     next.seasonLength,
     hashSeed(next.seed, next.year),
   );
-  next.flags = { plan: state.flags.plan ?? "balance", marketModelVersion: "need-aware-market-v1" };
+  next.flags = { plan: state.flags.plan ?? "balance", marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1" };
   for (const [id, record] of Object.entries(priorDraftOrder)) {
     next.flags[`draftWins:${id}`] = record.wins;
     next.flags[`draftDiff:${id}`] = record.diff;

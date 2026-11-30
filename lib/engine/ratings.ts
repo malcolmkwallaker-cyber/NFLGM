@@ -65,8 +65,6 @@ export function offenseRating(roster: Player[], staff?: Partial<{ hc: StaffMembe
   let rating = qb * 0.42 + skill * 0.58;
   if (staff?.hc) rating += (staff.hc.leadership - 3) * 0.7;
   if (staff?.oc) rating += (staff.oc.aggression - 3) * 0.35 + (staff.oc.development - 3) * 0.25;
-  if (staff?.hc && ["Outside zone", "Wide zone", "Play-action", "Gap scheme", "Spread"].includes(staff.hc.scheme)) rating += staffSchemeFit(roster, staff.hc).bonus;
-  if (staff?.oc) rating += staffSchemeFit(roster, staff.oc).bonus;
   return clamp(rating + extras, 50, 99);
 }
 
@@ -79,8 +77,6 @@ export function defenseRating(roster: Player[], staff?: Partial<{ hc: StaffMembe
   let rating = front * 0.55 + cover * 0.45;
   if (staff?.hc) rating += (staff.hc.leadership - 3) * 0.55;
   if (staff?.dc) rating += (staff.dc.aggression - 3) * 0.4 + (staff.dc.leadership - 3) * 0.3;
-  if (staff?.hc && ["Match quarters"].includes(staff.hc.scheme)) rating += staffSchemeFit(roster, staff.hc).bonus;
-  if (staff?.dc) rating += staffSchemeFit(roster, staff.dc).bonus;
   return clamp(rating + extras, 50, 99);
 }
 
@@ -103,11 +99,20 @@ export function teamRatings(state: SeasonState, teamId: string): { off: number; 
   const promotedId = focus && typeof state.flags["weekly-promotion"] === "string" ? state.flags["weekly-promotion"] : undefined;
   const weeklyOff = focus ? Number(state.flags["weekly-off"] ?? 0) : 0;
   const weeklyDef = focus ? Number(state.flags["weekly-def"] ?? 0) : 0;
-  const off = team.lockOff && !mine ? team.lockOff : offenseRating(team.roster, staff, chem + ident + mod + weeklyOff, promotedId);
+  const staffFitEnabled = mine && state.flags?.staffModelVersion === "staff-budget-fit-v1";
+  const schemeOff = staffFitEnabled
+    ? (staff?.hc && ["Outside zone", "Wide zone", "Play-action", "Gap scheme", "Spread"].includes(staff.hc.scheme) ? staffSchemeFit(team.roster, staff.hc).bonus : 0)
+      + (staff?.oc ? staffSchemeFit(team.roster, staff.oc).bonus : 0)
+    : 0;
+  const schemeDef = staffFitEnabled
+    ? (staff?.hc?.scheme === "Match quarters" ? staffSchemeFit(team.roster, staff.hc).bonus : 0)
+      + (staff?.dc ? staffSchemeFit(team.roster, staff.dc).bonus : 0)
+    : 0;
+  const off = team.lockOff && !mine ? team.lockOff : offenseRating(team.roster, staff, chem + ident + mod + weeklyOff + schemeOff, promotedId);
   const def =
     team.lockDef && !mine
       ? team.lockDef
-      : defenseRating(team.roster, staff, chem + mod + weeklyDef + (mine && state.identity === "conservative" ? 0.8 : 0), promotedId);
+      : defenseRating(team.roster, staff, chem + mod + weeklyDef + schemeDef + (mine && state.identity === "conservative" ? 0.8 : 0), promotedId);
   return {
     off: team.lockOff && team.roster.length === 0 ? team.lockOff : off,
     def: team.lockDef && team.roster.length === 0 ? team.lockDef : def,

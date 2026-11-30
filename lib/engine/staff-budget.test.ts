@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HISTORICAL } from "@/lib/data/historical";
-import { offenseRating, staffSchemeFit } from "@/lib/engine/ratings";
+import { staffSchemeFit, teamRatings } from "@/lib/engine/ratings";
 import { applyAction, createSeason, rolloverSeason, simulateUntil, staffBudgetRemaining } from "@/lib/engine/season";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 
@@ -67,6 +67,15 @@ describe("staff budget and roster fit", () => {
     const zone = { ...base, scheme: "Shanahan tree" };
     const spread = { ...base, scheme: "Air raid" };
     expect(staffSchemeFit(roster, zone).score).toBeGreaterThan(staffSchemeFit(roster, spread).score);
-    expect(offenseRating(roster, { oc: zone })).toBeGreaterThan(offenseRating(roster, { oc: spread }));
+    state.teams[state.teamId].roster = roster;
+    state.flags.staffModelVersion = "staff-budget-fit-v1";
+    state.staff.oc = zone;
+    const zoneRating = teamRatings(state, state.teamId).off;
+    state.staff.oc = spread;
+    expect(zoneRating).toBeGreaterThan(teamRatings(state, state.teamId).off);
+    delete state.flags.staffModelVersion;
+    const unversionedSpread = teamRatings(state, state.teamId).off;
+    state.staff.oc = zone;
+    expect(teamRatings(state, state.teamId).off).toBe(unversionedSpread);
   });
 });
