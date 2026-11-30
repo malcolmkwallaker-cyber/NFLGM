@@ -2,16 +2,17 @@
 
 import { useSyncExternalStore } from "react";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
-import { historicScenarioForDate } from "@/lib/engine/historic-turnaround";
+import { historicScenarioForDate, historicTurnaroundRulesForDate, type HistoricTurnaroundRulesVersion } from "@/lib/engine/historic-turnaround";
 
-export type TodayTurnaround = ReturnType<typeof historicScenarioForDate> & { day: string };
+export type TodayTurnaround = ReturnType<typeof historicScenarioForDate> & { day: string; rulesVersion: HistoricTurnaroundRulesVersion };
 
 let cached: TodayTurnaround | null = null;
 
 function readToday(): TodayTurnaround {
   if (!cached) {
     const now = new Date();
-    cached = { ...historicScenarioForDate(now, HISTORIC_TURNAROUNDS), day: now.toISOString().slice(0, 10) };
+    const rulesVersion = historicTurnaroundRulesForDate(now);
+    cached = { ...historicScenarioForDate(now, HISTORIC_TURNAROUNDS, rulesVersion), day: now.toISOString().slice(0, 10), rulesVersion };
   }
   return cached;
 }

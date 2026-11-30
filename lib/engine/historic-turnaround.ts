@@ -9,11 +9,14 @@ export const DALLAS_2010_MODELED_BUDGET = 225;
 export const LEGACY_HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v2-original-rosters";
 export const CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v3-calibrated-difficulty";
 export const NEED_AWARE_HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v4-need-aware-market";
-export const HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v5-staff-budget-fit";
+export const STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v5-staff-budget-fit";
+export const HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v6-rookie-development";
+export const ROOKIE_DEVELOPMENT_RULES_START_DATE = "2026-12-01";
 export const HISTORIC_TURNAROUND_RULES_VERSIONS = [
   LEGACY_HISTORIC_TURNAROUND_RULES_VERSION,
   CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION,
   NEED_AWARE_HISTORIC_TURNAROUND_RULES_VERSION,
+  STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION,
   HISTORIC_TURNAROUND_RULES_VERSION,
 ] as const;
 export type HistoricTurnaroundRulesVersion = (typeof HISTORIC_TURNAROUND_RULES_VERSIONS)[number];
@@ -103,8 +106,9 @@ export function createHistoricTurnaroundSeason(
     season.flags.turnaroundDifficultyVersion = "turnaround-difficulty-v1";
     season.flags.turnaroundStrengthAdjustment = TURNAROUND_STRENGTH_ADJUSTMENT[scenario.id] ?? 0;
   }
-  if (![NEED_AWARE_HISTORIC_TURNAROUND_RULES_VERSION, HISTORIC_TURNAROUND_RULES_VERSION].includes(rulesVersion)) delete season.flags.marketModelVersion;
-  if (rulesVersion !== HISTORIC_TURNAROUND_RULES_VERSION) delete season.flags.staffModelVersion;
+  if (![NEED_AWARE_HISTORIC_TURNAROUND_RULES_VERSION, STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION, HISTORIC_TURNAROUND_RULES_VERSION].includes(rulesVersion)) delete season.flags.marketModelVersion;
+  if (![STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION, HISTORIC_TURNAROUND_RULES_VERSION].includes(rulesVersion)) delete season.flags.staffModelVersion;
+  if (rulesVersion !== HISTORIC_TURNAROUND_RULES_VERSION) delete season.flags.rookieDevelopmentVersion;
   season.flags.turnaroundSeed = seed;
   season.flags.historicalRosterScenarioId = definition.scenarioId;
   season.flags.historicalRosterConvention = definition.convention;
@@ -138,6 +142,12 @@ export function isPublishableHistoricScenario(scenario: HistoricTurnaroundScenar
 
 export function isSupportedHistoricTurnaroundRulesVersion(value: string): value is HistoricTurnaroundRulesVersion {
   return HISTORIC_TURNAROUND_RULES_VERSIONS.some((version) => version === value);
+}
+
+export function historicTurnaroundRulesForDate(date: Date): HistoricTurnaroundRulesVersion {
+  return date.toISOString().slice(0, 10) >= ROOKIE_DEVELOPMENT_RULES_START_DATE
+    ? HISTORIC_TURNAROUND_RULES_VERSION
+    : STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION;
 }
 
 export function historicScenarioForDate(

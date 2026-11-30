@@ -1621,6 +1621,11 @@ function Regular({
     .reverse();
   return (
     <section className="space-y-3">
+      {season.flags.rookieDevelopmentLatest ? (
+        <p role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm" data-testid="rookie-development">
+          Rookie progress after Week {String(season.flags.rookieDevelopmentWeek)} · {String(season.flags.rookieDevelopmentLatest)}. Development applies to current OVR after the recorded checkpoint; the draft scout grade stays unchanged.
+        </p>
+      ) : null}
       {season.shop ? (
         <article className="rounded-2xl border border-primary/40 bg-card p-4" aria-label="Contract-year trade offer">
           <p className="text-xs uppercase tracking-[0.16em] text-primary">Trade offer · no move yet</p>

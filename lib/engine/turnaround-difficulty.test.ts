@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
-import { CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION, HISTORIC_TURNAROUND_RULES_VERSION, LEGACY_HISTORIC_TURNAROUND_RULES_VERSION, NEED_AWARE_HISTORIC_TURNAROUND_RULES_VERSION, createHistoricTurnaroundSeason, type HistoricTurnaroundScenario } from "@/lib/engine/historic-turnaround";
+import { CALIBRATED_HISTORIC_TURNAROUND_RULES_VERSION, HISTORIC_TURNAROUND_RULES_VERSION, LEGACY_HISTORIC_TURNAROUND_RULES_VERSION, NEED_AWARE_HISTORIC_TURNAROUND_RULES_VERSION, STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION, createHistoricTurnaroundSeason, type HistoricTurnaroundScenario } from "@/lib/engine/historic-turnaround";
 import { applyAction, simulateUntil, suggestAction, teamRecord, weekMatchup } from "@/lib/engine/season";
 import { teamRatings } from "@/lib/engine/ratings";
 import { freshProfile, migrateProfile } from "@/lib/storage";
@@ -131,6 +131,18 @@ describe("Turnaround difficulty calibration", () => {
     expect(current.flags.turnaroundDifficultyVersion).toBe("turnaround-difficulty-v1");
     expect(current.flags.marketModelVersion).toBe("need-aware-market-v1");
     expect(current.flags.staffModelVersion).toBe("staff-budget-fit-v1");
+    expect(current.flags.rookieDevelopmentVersion).toBe(1);
+
+    const staffBudget = createHistoricTurnaroundSeason(
+      scenario,
+      "Version Audit",
+      201000,
+      "2026-11-05",
+      STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION,
+    );
+    expect(staffBudget.flags.marketModelVersion).toBe("need-aware-market-v1");
+    expect(staffBudget.flags.staffModelVersion).toBe("staff-budget-fit-v1");
+    expect(staffBudget.flags.rookieDevelopmentVersion).toBeUndefined();
 
     const needAware = createHistoricTurnaroundSeason(
       scenario,
@@ -141,6 +153,7 @@ describe("Turnaround difficulty calibration", () => {
     );
     expect(needAware.flags.marketModelVersion).toBe("need-aware-market-v1");
     expect(needAware.flags.staffModelVersion).toBeUndefined();
+    expect(needAware.flags.rookieDevelopmentVersion).toBeUndefined();
 
     const calibrated = createHistoricTurnaroundSeason(
       scenario,
@@ -151,6 +164,7 @@ describe("Turnaround difficulty calibration", () => {
     );
     expect(calibrated.flags.turnaroundDifficultyVersion).toBe("turnaround-difficulty-v1");
     expect(calibrated.flags.marketModelVersion).toBeUndefined();
+    expect(calibrated.flags.rookieDevelopmentVersion).toBeUndefined();
 
     const legacy = createHistoricTurnaroundSeason(
       scenario,
@@ -168,6 +182,7 @@ describe("Turnaround difficulty calibration", () => {
     expect(migrated.flags.turnaroundRulesVersion).toBe(LEGACY_HISTORIC_TURNAROUND_RULES_VERSION);
     expect(migrated.flags.turnaroundDifficultyVersion).toBeUndefined();
     expect(migrated.flags.marketModelVersion).toBeUndefined();
+    expect(migrated.flags.rookieDevelopmentVersion).toBeUndefined();
     expect(teamRatings(migrated, migrated.teamId)).toEqual(legacyRatings);
     expect(teamRatings(calibrated, calibrated.teamId)).toEqual(teamRatings(current, current.teamId));
     expect(teamRatings(current, current.teamId).off).toBeLessThan(legacyRatings.off);
