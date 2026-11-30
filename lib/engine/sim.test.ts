@@ -10,7 +10,7 @@ import { buildSchedule } from "@/lib/engine/schedule";
 import { applyAction, capSpace, createSeason, simulateUntil, standings } from "@/lib/engine/season";
 import { writeWikipedia } from "@/lib/engine/wikipedia";
 import { dailyShareText, parseShare } from "@/lib/share";
-import { formatContractYears, formatMoney } from "@/lib/format";
+import { formatContractTerm, formatContractYears, formatMoney } from "@/lib/format";
 
 describe("daily challenge", () => {
   it("has at least 100 substantive challenges with one best answer", () => {
@@ -277,6 +277,8 @@ describe("text and shares", () => {
     expect(formatContractYears(0)).toBe("Expiring");
     expect(formatContractYears(1)).toBe("1 year left");
     expect(formatContractYears(2)).toBe("2 years left");
+    expect(formatContractTerm(1)).toBe("1 year deal");
+    expect(formatContractTerm(3)).toBe("3 year deal");
   });
 });
 

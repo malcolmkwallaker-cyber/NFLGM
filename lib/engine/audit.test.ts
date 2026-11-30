@@ -1241,7 +1241,7 @@ describe("audit regressions", () => {
     state = applyAction(state, { type: "next-wave" });
     state = applyAction(state, { type: "next-wave" });
     state = applyAction(state, { type: "next-wave" });
-    expect(state.headlines.find((headline) => headline.outlet === "beat")?.text).toBe("No unsigned contracts reached the market.");
+    expect(state.headlines.find((headline) => headline.outlet === "beat")?.text).toBe("None of your players hit free agency.");
   });
 
   it("excludes expired prior contracts from room and preserves that room when unsigned players walk", () => {

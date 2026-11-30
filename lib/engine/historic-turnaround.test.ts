@@ -88,6 +88,7 @@ describe("historic turnaround challenge contract", () => {
       season = applyAction(season, action);
     }
     expect(season.phase).toBe("regular");
+    expect(season.activeDecision?.kicker).toBe("Opening week");
     expect(season.activeDecision?.options.find((option) => option.id === "conservative")?.label)
       .toBe("Trust the defense and the kicker");
   });

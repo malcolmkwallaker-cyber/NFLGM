@@ -909,7 +909,7 @@ function doFreeAgentOffer(
     state.headlines = makeHeadlines(state, "neutral", {
       beat: `${deal.name}'s camp sent back one number.`,
       national: "A counteroffer is a decision, not an invitation to click forever.",
-      analytics: `${message} The counter is ${formatMoney(counterAnnual)} per year for ${years} years.`,
+      analytics: `The counter is ${formatMoney(counterAnnual)} per year for ${years} years.`,
     });
     return state;
   }
@@ -1054,7 +1054,7 @@ function doNextWave(state: SeasonState): SeasonState {
   state.phase = "trade";
   state.tradeOffers = makeOffers(state);
   state.headlines = makeHeadlines(state, walking.length ? "negative" : "neutral", {
-    beat: walking.length ? `${walking.map((p) => p.name).join(", ")} hit the market unsigned.` : "No unsigned contracts reached the market.",
+    beat: walking.length ? `${walking.map((p) => p.name).join(", ")} hit the market unsigned.` : "None of your players hit free agency.",
     national: "The phones start. Three teams think you are a seller.",
     analytics: `${cpuSignings} remaining outside free agent${cpuSignings === 1 ? "" : "s"} joined CPU teams. Trade values weigh rating, age, position, contract control, cap cost, and draft-pick value.`,
   });
@@ -2070,7 +2070,7 @@ function identityDecision(state: SeasonState): Decision {
   const hasKicker = yourRoster(state).some((player) => player.pos === "K");
   return {
     id: "identity",
-    kicker: "Week 1",
+    kicker: "Opening week",
     title: "How aggressive is the offense?",
     body: "The coaches want a rule before the first series. It will show up in close games all year.",
     options: [
