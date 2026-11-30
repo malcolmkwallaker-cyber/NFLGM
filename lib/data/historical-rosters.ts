@@ -1,3 +1,4 @@
+import { modeledHistoricalContract } from "@/lib/engine/cap";
 import type { Player, Pos } from "@/lib/types";
 
 type PlayerSpec = readonly [id: string, name: string, pos: Pos, overall: number, age: number];
@@ -13,14 +14,22 @@ export type HistoricalRosterDefinition = {
   roster: Player[];
 };
 
-function roster(scenarioId: string, specs: readonly PlayerSpec[]): Player[] {
+function roster(scenarioId: string, season: number, specs: readonly PlayerSpec[]): Player[] {
   return specs.map(([id, name, pos, overall, age], index) => ({
     id: `${scenarioId}-${id}`,
     name,
     pos,
     ovr: overall,
     age,
-    cap: Math.round(Math.max(0.5, (overall - 56) * 0.34) * 10) / 10,
+    cap: modeledHistoricalContract({
+      overall,
+      age,
+      pos,
+      season,
+      // These are modeled, not claimed transaction dates. Young players are
+      // treated as recent signees; veteran deal vintages rotate deterministically.
+      signingYear: age <= 22 ? season : age === 23 ? season - 1 : season - 1 - (index % 3),
+    }),
     years: 1 + (index % 3),
     potential: Math.min(99, overall + (age <= 25 ? 4 : age <= 28 ? 2 : 0)),
     real: true,
@@ -41,7 +50,7 @@ const DEFINITIONS: HistoricalRosterDefinition[] = [
       "https://www.nfl.com/sitemap/html/rosters/2008/detroit-lions",
       "https://www.detroitlions.com/team/stats/2008/",
     ],
-    roster: roster("det08", [
+    roster: roster("det08", 2008, [
       ["kitna", "Jon Kitna", "QB", 70, 36], ["orlovsky", "Dan Orlovsky", "QB", 67, 25], ["culpepper", "Daunte Culpepper", "QB", 69, 31],
       ["ksmith", "Kevin Smith", "RB", 78, 22], ["rjohnson", "Rudi Johnson", "RB", 71, 29],
       ["cjohnson", "Calvin Johnson", "WR", 92, 23], ["mcdonald", "Shaun McDonald", "WR", 74, 27],
@@ -67,7 +76,7 @@ const DEFINITIONS: HistoricalRosterDefinition[] = [
       "https://www.clevelandbrowns.com/news/cleveland-browns-reduce-roster-to-53-19306393",
       "https://www.nfl.com/sitemap/html/rosters/2017/cleveland-browns",
     ],
-    roster: roster("cle17", [
+    roster: roster("cle17", 2017, [
       ["kizer", "DeShone Kizer", "QB", 66, 21], ["kessler", "Cody Kessler", "QB", 67, 24],
       ["crowell", "Isaiah Crowell", "RB", 76, 24], ["djohnson", "Duke Johnson Jr.", "RB", 80, 24],
       ["gordon", "Josh Gordon", "WR", 82, 26], ["coleman", "Corey Coleman", "WR", 73, 23],
@@ -90,7 +99,7 @@ const DEFINITIONS: HistoricalRosterDefinition[] = [
     sourceRosterCount: 53,
     asOfDate: "2019-09-08",
     sources: ["https://static.clubs.nfl.com/image/upload/titans/qeisyty9oanldhldgjfg.pdf", "https://www.nfl.com/sitemap/html/rosters/2019/cleveland-browns"],
-    roster: roster("cle19", [
+    roster: roster("cle19", 2019, [
       ["mayfield", "Baker Mayfield", "QB", 76, 24], ["gilbert", "Garrett Gilbert", "QB", 66, 28],
       ["chubb", "Nick Chubb", "RB", 92, 24], ["hunt", "Kareem Hunt", "RB", 84, 24],
       ["landry", "Jarvis Landry", "WR", 88, 27], ["beckham", "Odell Beckham Jr.", "WR", 87, 27],
@@ -115,7 +124,7 @@ const DEFINITIONS: HistoricalRosterDefinition[] = [
       "https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2025/TB.pdf",
       "https://www.buccaneers.com/team/history/1976",
     ],
-    roster: roster("tb76", [
+    roster: roster("tb76", 1976, [
       ["spurrier", "Steve Spurrier", "QB", 68, 31], ["dickinson", "Parnell Dickinson", "QB", 63, 27],
       ["lcarter", "Louis Carter", "RB", 72, 23], ["dubose", "Jimmy DuBose", "RB", 67, 22],
       ["e-johnson", "Essex Johnson", "RB", 66, 30], ["owens", "Morris Owens", "WR", 73, 23],
@@ -141,7 +150,7 @@ const DEFINITIONS: HistoricalRosterDefinition[] = [
       "https://www.philadelphiaeagles.com/news/position-by-position-look-at-roster-5668622",
       "https://media.eagles.1rmg.com/wp-content/uploads/2020/03/30222118/2011-personnel-moves.pdf",
     ],
-    roster: roster("phi11", [
+    roster: roster("phi11", 2011, [
       ["vick", "Michael Vick", "QB", 87, 31], ["vyoung", "Vince Young", "QB", 70, 28],
       ["mccoy", "LeSean McCoy", "RB", 95, 23], ["rbrown", "Ronnie Brown", "RB", 72, 30],
       ["djackson", "DeSean Jackson", "WR", 88, 25], ["maclin", "Jeremy Maclin", "WR", 86, 23],
@@ -167,7 +176,7 @@ const DEFINITIONS: HistoricalRosterDefinition[] = [
       "https://static.www.nfl.com/image/upload/v1677630465/gamecenter/10012010-0912-1243-05d7-280353eae7ce.pdf",
       "https://www.dallascowboys.com/team/stats/2010/reg",
     ],
-    roster: roster("dal10", [
+    roster: roster("dal10", 2010, [
       ["romo", "Tony Romo", "QB", 88, 30], ["kitna", "Jon Kitna", "QB", 77, 38],
       ["fjones", "Felix Jones", "RB", 82, 23], ["barber", "Marion Barber", "RB", 78, 27],
       ["austin", "Miles Austin", "WR", 89, 26], ["dbryant", "Dez Bryant", "WR", 84, 22],
@@ -194,7 +203,7 @@ const DEFINITIONS: HistoricalRosterDefinition[] = [
       "https://www.denverbroncos.com/news/breaking-down-the-broncos-initial-2022-53-man-roster",
       "https://www.nfl.com/sitemap/html/rosters/2022/denver-broncos",
     ],
-    roster: roster("den22", [
+    roster: roster("den22", 2022, [
       ["rwilson", "Russell Wilson", "QB", 77, 34], ["rypien", "Brett Rypien", "QB", 66, 26],
       ["lmurray", "Latavius Murray", "RB", 76, 32], ["jwilliams", "Javonte Williams", "RB", 80, 22],
       ["sutton", "Courtland Sutton", "WR", 84, 27], ["jeudy", "Jerry Jeudy", "WR", 83, 23],
@@ -219,7 +228,7 @@ const DEFINITIONS: HistoricalRosterDefinition[] = [
       "https://static.www.nfl.com/image/upload/v1677630726/gamecenter/10012013-0909-01cd-ac55-0765694a06c9.pdf",
       "https://www.houstontexans.com/team/stats/2013/reg%26lang%3Den",
     ],
-    roster: roster("hou13", [
+    roster: roster("hou13", 2013, [
       ["schaub", "Matt Schaub", "QB", 72, 32], ["keenum", "Case Keenum", "QB", 70, 25],
       ["foster", "Arian Foster", "RB", 86, 27], ["btate", "Ben Tate", "RB", 80, 25],
       ["ajohnson", "Andre Johnson", "WR", 93, 32], ["hopkins", "DeAndre Hopkins", "WR", 82, 21],
