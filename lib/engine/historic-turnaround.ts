@@ -108,7 +108,10 @@ export function createHistoricTurnaroundSeason(
   }
   if (![NEED_AWARE_HISTORIC_TURNAROUND_RULES_VERSION, STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION, HISTORIC_TURNAROUND_RULES_VERSION].includes(rulesVersion)) delete season.flags.marketModelVersion;
   if (![STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION, HISTORIC_TURNAROUND_RULES_VERSION].includes(rulesVersion)) delete season.flags.staffModelVersion;
-  if (rulesVersion !== HISTORIC_TURNAROUND_RULES_VERSION) delete season.flags.rookieDevelopmentVersion;
+  if (rulesVersion !== HISTORIC_TURNAROUND_RULES_VERSION) {
+    delete season.flags.rookieDevelopmentVersion;
+    delete season.flags.draftGradeVersion;
+  }
   season.flags.turnaroundSeed = seed;
   season.flags.historicalRosterScenarioId = definition.scenarioId;
   season.flags.historicalRosterConvention = definition.convention;

@@ -215,6 +215,8 @@ export interface Prospect {
   blurb: string;
   measurable?: string;
   strength?: string;
+  scoutTier?: string;
+  boardGrade?: number;
 }
 
 export interface DraftPick {
@@ -311,6 +313,7 @@ export interface SeasonState {
   shopUsed: boolean;
   buyProposal?: BuyTradeProposal | null;
   prospects: Prospect[];
+  draftBoardVersion?: number;
   draftPicks: DraftPick[];
   draftCursor: number;
   pendingDraftTrade: { offer: string; from: string; slotsBack: number; targetOverall?: number; fromTeamId?: string } | null;

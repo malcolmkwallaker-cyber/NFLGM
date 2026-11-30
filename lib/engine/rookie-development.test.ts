@@ -4,9 +4,11 @@ import {
   HISTORIC_TURNAROUND_RULES_VERSION,
   STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION,
   createHistoricTurnaroundSeason,
+  historicScenarioForDate,
   historicTurnaroundRulesForDate,
+  scoreHistoricTurnaround,
 } from "@/lib/engine/historic-turnaround";
-import { createSeason, developRookies, rolloverSeason } from "@/lib/engine/season";
+import { createSeason, developRookies, rolloverSeason, simulateUntil, teamRecord } from "@/lib/engine/season";
 import { turnaroundBoardKey } from "@/lib/leaderboard";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 import type { Player, SeasonState } from "@/lib/types";
@@ -103,7 +105,9 @@ describe("versioned rookie development", () => {
     );
     const v6 = createHistoricTurnaroundSeason(scenario, "Rules QA", 3130461996, "2026-11-30");
     expect(v5.flags.rookieDevelopmentVersion).toBeUndefined();
+    expect(v5.flags.draftGradeVersion).toBeUndefined();
     expect(v6.flags.rookieDevelopmentVersion).toBe(1);
+    expect(v6.flags.draftGradeVersion).toBe(2);
     expect(v5.flags.turnaroundRulesVersion).toBe(STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION);
     expect(v6.flags.turnaroundRulesVersion).toBe(HISTORIC_TURNAROUND_RULES_VERSION);
     expect(v5.flags.turnaroundRulesVersion).not.toBe(v6.flags.turnaroundRulesVersion);
@@ -113,5 +117,29 @@ describe("versioned rookie development", () => {
     const saved = migrateProfile({ ...freshProfile(), active: "season", season: structuredClone(v5) }).season!;
     expect(saved.flags.turnaroundRulesVersion).toBe(STAFF_BUDGET_HISTORIC_TURNAROUND_RULES_VERSION);
     expect(saved.flags.rookieDevelopmentVersion).toBeUndefined();
+  });
+
+  it("pins the first published v6 seed, completed result, score, and drafted identities", () => {
+    const board = historicScenarioForDate(new Date("2026-12-01T12:00:00Z"), HISTORIC_TURNAROUNDS, HISTORIC_TURNAROUND_RULES_VERSION);
+    expect({ id: board.scenario.id, seed: board.seed }).toEqual({ id: "hou-2013", seed: 757201347 });
+    const completed = simulateUntil(createHistoricTurnaroundSeason(board.scenario, "V6 Result QA", board.seed, "2026-12-01"), "recap");
+    const grade = completed.grade!;
+    expect(teamRecord(completed, board.scenario.teamId)).toMatchObject({ wins: 11, losses: 6 });
+    expect(completed.draftPicks.filter((pick) => pick.teamId === board.scenario.teamId && pick.prospectName).map((pick) => `${pick.round}:${pick.prospectName}`)).toEqual([
+      "1:Corbin Maddox", "2:Jamal Sampson", "3:Myles Drake", "4:Orion Hubbard", "5:Rylan Ford", "6:Sterling Harper", "7:Sterling Klein",
+    ]);
+    expect({ letter: grade.letter, score: grade.score, round: grade.round }).toEqual({ letter: "B+", score: 80, round: "divisional" });
+    expect(scoreHistoricTurnaround(board.scenario, {
+      finalWins: grade.wins,
+      finalLosses: grade.losses,
+      playoffRound: grade.round,
+      gradeScore: grade.score,
+      ownerConfidence: completed.meters.owner,
+    }).total).toBe(875);
+
+    const migrated = migrateProfile({ ...freshProfile(), active: "season", season: structuredClone(completed) }).season!;
+    expect(migrated.grade).toEqual(completed.grade);
+    expect(migrated.results).toEqual(completed.results);
+    expect(migrated.flags.turnaroundRulesVersion).toBe(HISTORIC_TURNAROUND_RULES_VERSION);
   });
 });
