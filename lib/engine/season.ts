@@ -2,6 +2,7 @@ import rosterFile from "@/lib/data/rosters.json";
 import { TEAMS, teamById, teamLabel } from "@/lib/data/teams";
 import { historicalById } from "@/lib/data/historical";
 import { staffMarket } from "@/lib/data/staff";
+import { FICTIONAL_FIRST_NAMES, FICTIONAL_LAST_NAMES } from "@/lib/data/fictional-names";
 import { capHealth, capSpace, committedPayroll, financialLimitLabel, marketAsk, offerYears, payroll, salaryScale } from "@/lib/engine/cap";
 import { makeHeadlines, resultHeadlines } from "@/lib/engine/headlines";
 import { recordUserPlayerStats } from "@/lib/engine/player-stats";
@@ -58,8 +59,8 @@ const OWNERS = [
 
 const PRIORITIES = ["win", "youth", "stars", "fiscal", "culture"] as const;
 
-const FIRSTS = ["Malik", "Jaxson", "Braylon", "Keon", "Andre", "Nico", "Darius", "Cole", "Hunter", "Roman", "Leo", "Quinn", "Micah", "Ty", "Beau", "Jonah", "Caleb", "Eli", "Nasir", "Grant", "Miles", "Omar", "Felix", "Shane", "Troy"];
-const LASTS = ["Harlow", "Okoye", "Delgado", "Frost", "Nguyen", "Keller", "Brooks", "Santana", "Whitaker", "Duval", "Mercer", "Abbott", "Lang", "Pereira", "Holt", "Singh", "Barker", "Ellison", "Cho", "Ibarra", "Paxton", "Reeves", "Dalton", "Shore", "McKay"];
+const FIRSTS = FICTIONAL_FIRST_NAMES;
+const LASTS = FICTIONAL_LAST_NAMES;
 const COLLEGES = ["Georgia", "Ohio State", "Alabama", "Michigan", "Oregon", "Texas", "Penn State", "LSU", "Notre Dame", "Clemson", "USC", "Florida", "Iowa", "Utah", "Washington"];
 const POS_CYCLE: Pos[] = ["QB", "EDGE", "WR", "OL", "CB", "DL", "RB", "LB", "TE", "S", "WR", "OL", "CB", "EDGE"];
 
