@@ -444,6 +444,8 @@ export function applyAction(state: SeasonState, action: Action): SeasonState {
       return doFreeAgentOffer(next, action.playerId, action.strategy);
     case "fa-counter":
       return doFreeAgentCounter(next, action.accept);
+    case "fa-second-counter":
+      return doFreeAgentSecondCounter(next);
     case "tag":
       return doTag(next, action.playerId);
     case "next-wave":
@@ -1118,6 +1120,8 @@ function doFreeAgentOffer(
       status: "counter",
       counterAnnual,
       counterYears: years,
+      submittedAnnual: annual,
+      submittedYears: years,
       message,
     };
     state.log.push(`Offered ${deal.name} ${formatMoney(annual)} per year for ${years} years; the camp countered at ${formatMoney(counterAnnual)} for ${years} years.`);
@@ -1163,6 +1167,54 @@ function doFreeAgentCounter(state: SeasonState, accept: boolean): SeasonState {
   const years = negotiation.counterYears ?? offerYears(deal);
   if (state.capMode === "hard" && annual > capSpace(state) + 0.05) throw new Error("The counteroffer does not fit under the cap");
   return completeFreeAgentSigning(state, deal, annual, years, "accepted the camp's counteroffer");
+}
+
+export function freeAgentSecondCounterPreview(state: SeasonState, deal: Player) {
+  const negotiation = state.faNegotiation;
+  if (!negotiation || negotiation.status !== "counter" || negotiation.playerId !== deal.id) return null;
+  const first = freeAgentNegotiationPreview(state, deal);
+  const campAnnual = negotiation.counterAnnual ?? deal.cap;
+  const submittedAnnual = negotiation.submittedAnnual ?? Math.round(campAnnual * 0.94 * 10) / 10;
+  const annual = Math.min(campAnnual - 0.1, Math.max(submittedAnnual, Math.round(campAnnual * 0.97 * 10) / 10));
+  const years = negotiation.counterYears ?? negotiation.submittedYears ?? offerYears(deal);
+  const contracted = yourRoster(state).filter((player) => player.years > 0);
+  const rosterNeed = needs(contracted).has(deal.pos);
+  const ownPlayer = deal.origin === state.teamId;
+  const security = Math.max(0, years - first.askYears);
+  const acceptChance = clamp(80 + (rosterNeed ? 5 : 0) + (ownPlayer ? 5 : 0) + (security > 0 ? 5 : 0) - (first.leverage === "strong" ? 5 : 0), 80, 90);
+  return {
+    annual: Math.round(Math.max(0.1, annual) * 10) / 10,
+    years,
+    acceptChance,
+    walkChance: 100 - acceptChance,
+    reason: `${rosterNeed ? `Need at ${deal.pos} helps` : `No urgent ${deal.pos} need`} · ${ownPlayer ? "incumbent relationship helps" : "outside signing"} · ${first.leverage} player leverage`,
+  };
+}
+
+function doFreeAgentSecondCounter(state: SeasonState): SeasonState {
+  if (state.phase !== "fa" || !state.faNegotiation || state.faNegotiation.status !== "counter") {
+    throw new Error("No counteroffer is waiting");
+  }
+  const negotiation = state.faNegotiation;
+  const deal = state.faBoard.find((player) => player.id === negotiation.playerId);
+  if (!deal) throw new Error("That player is off the board");
+  const preview = freeAgentSecondCounterPreview(state, deal);
+  if (!preview) throw new Error("A second counter is not available");
+  if (state.capMode === "hard" && preview.annual > capSpace(state) + 0.05) throw new Error("The second counter does not fit under the cap");
+  const rng = makeRng(hashSeed(state.seed, "fa-second-counter", deal.id, state.year, state.faWave));
+  if (rng.next() < preview.acceptChance / 100) {
+    return completeFreeAgentSigning(state, deal, preview.annual, preview.years, "accepted your one final counter");
+  }
+  const message = `Your final counter at ${formatMoney(preview.annual)} per year carried a ${preview.walkChance}% walk-away risk. The seeded result ended talks.`;
+  state.flags[`fa-negotiation:${deal.id}`] = message;
+  state.log.push(`Countered ${deal.name}'s camp once at ${formatMoney(preview.annual)} per year; the player walked away.`);
+  state.faNegotiation = null;
+  state.headlines = makeHeadlines(state, "negative", {
+    beat: `${deal.name}'s camp ended the conversation after your final counter.`,
+    national: "One last ask can create room. It can also end the call.",
+    analytics: `${message} No contract was added. Space remains ${formatMoney(capSpace(state))}.`,
+  });
+  return state;
 }
 
 function completeFreeAgentSigning(

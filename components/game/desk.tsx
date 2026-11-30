@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -764,6 +764,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
   const askImpact = negotiatingPlayer && negotiationPreview ? freeAgentSigningImpactPreview(season, negotiatingPlayer, negotiationPreview.askAnnual) : null;
   const securityImpact = negotiatingPlayer && negotiationPreview ? freeAgentSigningImpactPreview(season, negotiatingPlayer, negotiationPreview.securityAnnual) : null;
   const teamImpact = negotiatingPlayer && negotiationPreview ? freeAgentSigningImpactPreview(season, negotiatingPlayer, negotiationPreview.teamAnnual) : null;
+  const secondCounterPreview = negotiatingPlayer ? freeAgentSecondCounterPreview(season, negotiatingPlayer) : null;
   const expiringKicker = season.faWave === 1 && !yourRoster(season).some((player) => player.pos === "K" && player.years > 0)
     ? season.faBoard.find((player) => player.pos === "K")
     : undefined;
@@ -844,6 +845,11 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
               </p>
               <p className="mt-2 text-xs text-muted-foreground">{season.faNegotiation.message}</p>
               <p className="mt-2 text-xs text-muted-foreground" data-testid="fa-counter-effects"><TradeApproval impact={freeAgentSigningImpactPreview(season, negotiatingPlayer, season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual)} /></p>
+              {secondCounterPreview ? (
+                <p className="mt-2 rounded-lg border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-xs text-amber-100" data-testid="fa-second-counter-risk">
+                  One final counter: {money(secondCounterPreview.annual)} per year for {formatContractTerm(secondCounterPreview.years)} · {secondCounterPreview.acceptChance}% accepts · {secondCounterPreview.walkChance}% ends talks. {secondCounterPreview.reason}. The seeded result is not revealed until you submit.
+                </p>
+              ) : null}
               {season.capMode === "hard" && (season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual) > space + 0.05 ? (
                 <p role="status" className="mt-2 text-sm text-amber-200">
                   This counter is {money((season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual) - space)} above your cap room. Walk away or create room before accepting it.
@@ -859,6 +865,14 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
                 </Button>
                 <Button variant="outline" data-testid="choice-fa-counter-decline" onClick={() => dispatch({ type: "fa-counter", accept: false })}>
                   Walk away
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!secondCounterPreview || (season.capMode === "hard" && secondCounterPreview.annual > space + 0.05)}
+                  data-testid="choice-fa-second-counter"
+                  onClick={() => dispatch({ type: "fa-second-counter" })}
+                >
+                  Counter once
                 </Button>
               </div>
             </>
