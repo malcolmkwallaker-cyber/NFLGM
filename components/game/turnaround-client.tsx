@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { useGame } from "@/components/profile";
 import { Button } from "@/components/ui/button";
 import { ShareCard } from "@/components/game/share-card";
-import { HISTORIC_TURNAROUND_RULES_VERSION, scoreHistoricTurnaround } from "@/lib/engine/historic-turnaround";
+import { scoreHistoricTurnaround } from "@/lib/engine/historic-turnaround";
 import { useTodayTurnaround } from "@/components/game/use-today-turnaround";
 import { formatPlayoffRound } from "@/lib/format";
 import { historicalTurnaroundRoster } from "@/lib/data/historical-rosters";
@@ -26,7 +26,7 @@ export function TurnaroundClient() {
   const scenario = acceptedShared?.scenario ?? today.scenario;
   const seed = acceptedShared?.challenge.seed ?? today.seed;
   const day = acceptedShared?.challenge.date ?? today.day;
-  const rulesVersion = acceptedShared?.challenge.rulesVersion ?? HISTORIC_TURNAROUND_RULES_VERSION;
+  const rulesVersion = acceptedShared?.challenge.rulesVersion ?? today.rulesVersion;
   const challengeNumber = today.challengeNumber;
   const challenge: TurnaroundChallenge = { date: day, scenarioId: scenario.id, rulesVersion, seed };
   const challengePath = turnaroundChallengePath(challenge);

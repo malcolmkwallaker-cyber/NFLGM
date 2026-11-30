@@ -347,7 +347,7 @@ export function createSeason(input: {
     firedReason: null,
     grade: null,
     log: [],
-    flags: { marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1" },
+    flags: { marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1", rookieDevelopmentVersion: 1 },
     teamMod: 0,
   };
 
@@ -3018,6 +3018,35 @@ function resolveLimitedPlayers(state: SeasonState) {
   }
 }
 
+export function developRookies(state: SeasonState): string[] {
+  if (state.flags.rookieDevelopmentVersion !== 1 || ![6, 12].includes(state.week)) return [];
+  const checkpointKey = `rookieDevelopment:${state.year}:${state.week}`;
+  if (state.flags[checkpointKey] === true) return [];
+  state.flags[checkpointKey] = true;
+  delete state.flags.rookieDevelopmentLatest;
+  state.flags.rookieDevelopmentWeek = state.week;
+  const pickRound = new Map(state.draftPicks
+    .filter((pick) => pick.prospectId)
+    .map((pick) => [`draft-${pick.prospectId}`, pick.round]));
+  const improved: string[] = [];
+  for (const player of yourRoster(state)
+    .filter((candidate) => candidate.drafted && candidate.age <= 24 && candidate.potential > candidate.ovr)
+    .sort((a, b) => (pickRound.get(a.id) ?? 8) - (pickRound.get(b.id) ?? 8) || a.name.localeCompare(b.name))) {
+    const round = pickRound.get(player.id) ?? 8;
+    const guaranteed = round <= 2;
+    const development = state.staff.hc?.development ?? 2;
+    const earnedLater = state.week === 12 && makeRng(hashSeed(state.seed, state.year, "rookie-development", player.id)).next() < 0.35 + development * 0.08;
+    if (!guaranteed && !earnedLater) continue;
+    player.ovr = Math.min(player.potential, player.ovr + 1);
+    improved.push(`${player.name} to ${player.ovr} OVR`);
+  }
+  if (improved.length) {
+    state.flags.rookieDevelopmentLatest = improved.join(" · ");
+    state.log.push(`Rookie development after Week ${state.week}: ${improved.join(", ")}.`);
+  }
+  return improved;
+}
+
 export function ownerGameChange(state: SeasonState, won: boolean, margin: number): { delta: number; reasons: string[] } {
   if (won) return { delta: 1, reasons: ["win +1"] };
   const reasons = ["loss −3"];
@@ -3098,6 +3127,7 @@ function doPlayWeek(state: SeasonState): SeasonState {
     }
   }
   resolveLimitedPlayers(state);
+  developRookies(state);
   delete state.flags["weekly-off"];
   delete state.flags["weekly-def"];
   delete state.flags["weekly-promotion"];
@@ -3910,7 +3940,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
     next.seasonLength,
     hashSeed(next.seed, next.year),
   );
-  next.flags = { plan: state.flags.plan ?? "balance", marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1" };
+  next.flags = { plan: state.flags.plan ?? "balance", marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1", rookieDevelopmentVersion: 1 };
   for (const [id, record] of Object.entries(priorDraftOrder)) {
     next.flags[`draftWins:${id}`] = record.wins;
     next.flags[`draftDiff:${id}`] = record.diff;
