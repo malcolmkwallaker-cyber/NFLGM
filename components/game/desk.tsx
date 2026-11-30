@@ -387,7 +387,7 @@ export function Desk() {
 }
 
 function CoachPlanControls({ season }: { season: SeasonState }) {
-  const { dispatch } = useGame();
+  const { dispatch, interactionLocked } = useGame();
   const preview = coachPlanPreview(season);
   const receipt = coachPlanReceipt(season);
   const canRun = preview.games > 0 || preview.choices > 0;
@@ -424,7 +424,7 @@ function CoachPlanControls({ season }: { season: SeasonState }) {
             </p>
             <DialogFooter>
               <DialogClose render={<Button variant="outline" />}>Keep deciding myself</DialogClose>
-              <Button data-testid="coach-plan-confirm" onClick={() => dispatch({ type: "coach-sim" })}>Auto-resolve routine choices</Button>
+              <Button data-testid="coach-plan-confirm" disabled={interactionLocked} onClick={() => dispatch({ type: "coach-sim" })}>Auto-resolve routine choices</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
