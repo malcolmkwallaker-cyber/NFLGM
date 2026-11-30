@@ -1,5 +1,6 @@
 import type { DailyChallenge } from "@/lib/types";
 import { FICTIONAL_DAILY_CHALLENGES } from "@/lib/data/fictional-daily-challenges";
+import { EXPANDED_HISTORICAL_DAILY_CHALLENGES } from "@/lib/data/expanded-historical-daily";
 
 /**
  * One shared decision a day. Grades use hindsight — how the move turned out —
@@ -673,5 +674,6 @@ const HISTORICAL_DAILY_CHALLENGES: DailyChallenge[] = [
 
 export const DAILY_CHALLENGES: DailyChallenge[] = [
   ...HISTORICAL_DAILY_CHALLENGES,
+  ...EXPANDED_HISTORICAL_DAILY_CHALLENGES,
   ...FICTIONAL_DAILY_CHALLENGES,
 ];

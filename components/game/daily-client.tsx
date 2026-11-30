@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { archiveBoardsBefore, challengeById, DAILY_CALENDAR_V1_IDS, dailyOptionOrder, GRADE_EMOJI, GRADE_WORD, nextDailyReset, optionById } from "@/lib/engine/daily";
+import { archiveBoardsBefore, challengeById, DAILY_CALENDAR_V2_IDS, dailyOptionOrder, GRADE_EMOJI, GRADE_WORD, nextDailyReset, optionById } from "@/lib/engine/daily";
 import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
 import { dailyShareText } from "@/lib/share";
 import { useGame } from "@/components/profile";
@@ -408,7 +408,7 @@ export function DailyClient({
             ? recent.map((row) => GRADE_EMOJI[row.grade]).join("")
             : "No cards yet"}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">{DAILY_CALENDAR_V1_IDS.length} challenges in calendar v1. A new one at midnight UTC.</p>
+        <p className="mt-1 text-xs text-muted-foreground">{DAILY_CALENDAR_V2_IDS.length} challenges in the pinned calendar. A new one at midnight UTC.</p>
       </section>
 
       <section className="rounded-xl border border-white/10 bg-card p-4" aria-label="Seven-day Daily calendar">

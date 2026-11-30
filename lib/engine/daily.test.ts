@@ -5,6 +5,7 @@ import {
   archiveBoardsBefore,
   challengeForDate,
   challengeIdForDate,
+  DAILY_CALENDAR_V2_IDS,
   nextDailyReset,
   optionById,
   recordedCorrectStreaks,
@@ -56,10 +57,17 @@ describe("Daily calendar v1", () => {
     expect(challengeIdForDate(at("2027-01-01"))).toBe("rg3-2012");
   });
 
+  it("starts calendar v2 after the pinned year-end sequence without moving earlier dates", () => {
+    expect(challengeIdForDate(at("2027-01-01", "23:59:59.999Z"))).toBe("rg3-2012");
+    expect(challengeIdForDate(at("2027-01-02", "00:00:00.000Z"))).toBe("kuechly-2012-pick9");
+    expect(challengeIdForDate(at("2027-01-03"))).toBe("wagner-2012-pick47");
+    expect(new Set(DAILY_CALENDAR_V2_IDS).size).toBe(DAILY_CALENDAR_V2_IDS.length);
+  });
+
   it("does not move dates when candidate entries are added or the catalog is reordered", () => {
     const candidate = { ...DAILY_CHALLENGES[0], id: "candidate-not-on-calendar" };
     const altered = [candidate, ...DAILY_CHALLENGES.slice().reverse()];
-    for (const day of ["2026-10-23", "2026-10-24", "2026-12-30", "2026-12-31", "2027-01-01"]) {
+    for (const day of ["2026-10-23", "2026-10-24", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]) {
       expect(challengeForDate(at(day), altered).challenge.id).toBe(challengeForDate(at(day)).challenge.id);
     }
   });
