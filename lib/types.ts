@@ -291,6 +291,8 @@ export interface SeasonState {
     status: "open" | "counter";
     counterAnnual?: number;
     counterYears?: number;
+    submittedAnnual?: number;
+    submittedYears?: number;
     message?: string;
   } | null;
   faNegotiatedIds?: string[];
@@ -485,6 +487,7 @@ export type Action =
   | { type: "fa-cancel-negotiation" }
   | { type: "fa-offer"; playerId: string; strategy: "ask" | "security" | "team" }
   | { type: "fa-counter"; accept: boolean }
+  | { type: "fa-second-counter" }
   | { type: "tag"; playerId: string }
   | { type: "next-wave" }
   | { type: "trade"; offerId: string; accept: boolean }
