@@ -214,6 +214,71 @@ export const EXPANDED_HISTORICAL_DAILY_CHALLENGES: DailyChallenge[] = [
       { id: "trade-out", label: "Trade out of round one", detail: "Collect two day-two picks instead of making the projection.", grade: "red", score: 14, popularity: 0.12, why: "Pick volume could not match the Defensive Player of the Year outcome available at No. 30.", echo: "A volume drafter" },
     ],
   },
+  {
+    id: "donald-2014-pick13", category: "Draft", year: 2014, team: "LAR", teamName: "St. Louis Rams",
+    title: "Donald is available at No. 13",
+    situation: "St. Louis already used pick No. 2 on an offensive tackle and is back on the clock at No. 13. Pittsburgh defensive tackle Aaron Donald is available after a dominant college career, but his size has some rooms questioning whether he fits every front.",
+    question: "How do you use the second first-round pick?", actualOptionId: "take-donald",
+    whatHappened: "The Rams selected Aaron Donald 13th overall. He won Defensive Rookie of the Year, later earned three Defensive Player of the Year awards, and helped the Rams win Super Bowl LVI.",
+    options: [
+      { id: "take-donald", label: "Draft Aaron Donald at No. 13", detail: "Trust the disruption and production over the size concern.", grade: "green", score: 99, popularity: 0.45, why: "The pick became a three-time Defensive Player of the Year and a championship cornerstone.", echo: "A production-first scout" },
+      { id: "short-slide", label: "Move down no more than three spots", detail: "Add a day-two pick only if Donald remains within reach.", grade: "yellow", score: 68, popularity: 0.19, why: "The price discipline is reasonable, but even a short slide risks losing an exceptional interior defender.", echo: "A tier-based trader" },
+      { id: "edge-instead", label: "Take the longer edge defender", detail: "Prefer a conventional premium-position build over an undersized tackle.", grade: "orange", score: 31, popularity: 0.23, why: "A cleaner body type would not replace the pressure Donald created from the middle.", echo: "A prototype scout" },
+      { id: "sell-pick", label: "Trade No. 13 for a future first", detail: "Turn the second premium pick into another rebuilding asset.", grade: "red", score: 12, popularity: 0.13, why: "Future flexibility could not match the championship-level defender available immediately.", echo: "A perpetual rebuilder" },
+    ],
+  },
+  {
+    id: "kupp-2017-pick69", category: "Draft", year: 2017, team: "LAR", teamName: "Los Angeles Rams",
+    title: "A small-school receiver at No. 69",
+    situation: "Los Angeles has no first-round pick and reaches No. 69 needing reliable targets for its young quarterback. Eastern Washington receiver Cooper Kupp brings exceptional college production and polished routes, but the level of competition and timed speed push him into round three.",
+    question: "What do you do with the third-round pick?", actualOptionId: "take-kupp",
+    whatHappened: "The Rams drafted Cooper Kupp 69th overall. He later led the league in receptions, receiving yards and receiving touchdowns in the same season, then won Super Bowl LVI MVP.",
+    options: [
+      { id: "take-kupp", label: "Draft Cooper Kupp at No. 69", detail: "Bet on separation, processing and production rather than timed speed.", grade: "green", score: 99, popularity: 0.41, why: "A third-round receiver produced a receiving triple crown and a Super Bowl MVP performance.", echo: "A route-detail scout" },
+      { id: "take-later", label: "Move down and try for Kupp later", detail: "Add a day-three pick while keeping the receiver on the board.", grade: "yellow", score: 66, popularity: 0.2, why: "The value idea is coherent, but the extra pick is small beside the risk of losing a precise fit.", echo: "A value-board trader" },
+      { id: "speed-receiver", label: "Take the fastest receiver available", detail: "Prioritize vertical speed against NFL coverage.", grade: "orange", score: 34, popularity: 0.25, why: "One measurable would have obscured the route skill and football processing that translated at an elite level.", echo: "A stopwatch room" },
+      { id: "veteran-target", label: "Trade the pick for a veteran target", detail: "Give the quarterback a known option immediately.", grade: "red", score: 15, popularity: 0.14, why: "A short-term veteran could not approach the value the Rams found on a rookie contract.", echo: "A short-window buyer" },
+    ],
+  },
+  {
+    id: "kittle-2017-pick146", category: "Draft", year: 2017, team: "SF", teamName: "San Francisco 49ers",
+    title: "Kittle remains at No. 146",
+    situation: "San Francisco reaches pick No. 146 in round five with Iowa tight end George Kittle available. He caught only 48 passes in college, but his testing, blocking effort and open-field speed point to more receiving upside than the box score shows.",
+    question: "How do you value the projection?", actualOptionId: "take-kittle",
+    whatHappened: "San Francisco drafted George Kittle 146th overall. He set franchise records for tight-end receptions and receiving yards and developed into an All-Pro and Pro Bowl player.",
+    options: [
+      { id: "take-kittle", label: "Draft George Kittle at No. 146", detail: "Trust the athletic profile and blocking floor in round five.", grade: "green", score: 98, popularity: 0.39, why: "The fifth-round projection became a record-setting receiving tight end and complete offensive piece.", echo: "A traits-and-role scout" },
+      { id: "blocking-plan", label: "Draft Kittle as a blocker first", detail: "Add him now but stage his receiving work behind the veterans.", grade: "yellow", score: 75, popularity: 0.22, why: "The player still enters the building, though a narrow plan could delay the upside the testing suggested.", echo: "A staged developer" },
+      { id: "production-only", label: "Take the more productive college tight end", detail: "Prefer a larger receiving sample over athletic projection.", grade: "orange", score: 32, popularity: 0.25, why: "College volume alone would have missed the translation of Kittle's movement and blocking traits.", echo: "A box-score scout" },
+      { id: "wait-udfa", label: "Wait for an undrafted tight end", detail: "Use the fifth-rounder at a clearer immediate need.", grade: "red", score: 13, popularity: 0.14, why: "The low acquisition cost made passing on the upside an unnecessary mistake.", echo: "A need-only drafter" },
+    ],
+  },
+  {
+    id: "brown-2010-pick195", category: "Draft", year: 2010, team: "PIT", teamName: "Pittsburgh Steelers",
+    title: "Receiver value at No. 195",
+    situation: "Pittsburgh reaches pick No. 195 after 21 wide receivers have already been selected. Central Michigan receiver Antonio Brown offers prolific receiving and return production, but his size and small-school résumé leave him deep in the sixth round.",
+    question: "How do you use the late pick?", actualOptionId: "take-brown",
+    whatHappened: "Pittsburgh drafted Antonio Brown 195th overall. Through his first six seasons he recorded 526 catches for 7,093 yards, produced four 1,000-yard seasons and earned four Pro Bowl selections.",
+    options: [
+      { id: "take-brown", label: "Draft Antonio Brown at No. 195", detail: "Use the sixth-round pick on receiving and return production.", grade: "green", score: 97, popularity: 0.38, why: "The late pick became one of the league's most productive receivers over his first six seasons.", echo: "A production-value scout" },
+      { id: "return-role", label: "Draft Brown for returns first", detail: "Give him a defined roster path while he develops at receiver.", grade: "yellow", score: 77, popularity: 0.23, why: "The player remains the right bet, though limiting the plan could slow the receiving opportunity his production earned.", echo: "A role-first coach" },
+      { id: "bigger-target", label: "Take the bigger outside receiver", detail: "Prioritize catch radius and conventional boundary size.", grade: "orange", score: 30, popularity: 0.25, why: "A prototype threshold would have ignored the separation and return value available in round six.", echo: "A measurements room" },
+      { id: "special-teamer", label: "Take a coverage specialist instead", detail: "Choose a clearer game-day role for the final roster spots.", grade: "red", score: 14, popularity: 0.14, why: "A narrow immediate role could not match the receiving value Pittsburgh uncovered.", echo: "A roster-floor GM" },
+    ],
+  },
+  {
+    id: "purdy-2022-pick262", category: "Draft", year: 2022, team: "SF", teamName: "San Francisco 49ers",
+    title: "The final pick and another quarterback",
+    situation: "San Francisco owns the final pick, No. 262, with an established quarterback room already in place. Iowa State quarterback Brock Purdy offers four years of starting experience, but the immediate roster path is crowded and the last pick can address any depth spot.",
+    question: "Do you add one more quarterback?", actualOptionId: "take-purdy",
+    whatHappened: "San Francisco drafted Brock Purdy 262nd overall. Injuries opened a rookie opportunity; he earned PFWA All-Rookie recognition in 2022 and a Pro Bowl selection after the 2023 season.",
+    options: [
+      { id: "take-purdy", label: "Draft Brock Purdy at No. 262", detail: "Add the experienced quarterback and let camp sort the depth chart.", grade: "green", score: 97, popularity: 0.43, why: "The final pick became a rookie contributor and a Pro Bowl quarterback by his second season.", echo: "A quarterback-depth scout" },
+      { id: "practice-plan", label: "Draft Purdy with a practice plan", detail: "Protect the current room while developing the rookie's timing.", grade: "yellow", score: 74, popularity: 0.21, why: "The player still enters the program, though a rigid hierarchy could delay readiness when injuries create opportunity.", echo: "A patient developer" },
+      { id: "veteran-only", label: "Keep only the established quarterbacks", detail: "Use the pick on a player with a clearer special-teams role.", grade: "orange", score: 31, popularity: 0.24, why: "A crowded room should not erase a nearly free bet at the game's most valuable position.", echo: "A depth-chart optimizer" },
+      { id: "future-pick", label: "Trade No. 262 for a future late pick", detail: "Preserve the asset rather than carry another passer.", grade: "red", score: 13, popularity: 0.12, why: "Deferring a final-round asset could not match the quarterback outcome on the board.", echo: "A perpetual deferrer" },
+    ],
+  },
 ];
 
 // This is the released calendar sequence, not a derived catalog length/order.
@@ -235,4 +300,14 @@ export const EXPANDED_HISTORICAL_DAILY_IDS = [
   "brady-2000-pick199",
   "lewis-1996-pick26",
   "watt-2017-pick30",
+] as const;
+
+// Added only after every v2 assignment has appeared. Keeping this separate is
+// what prevents a catalog append from moving any published v2 UTC date.
+export const FUTURE_HISTORICAL_DAILY_IDS = [
+  "donald-2014-pick13",
+  "kupp-2017-pick69",
+  "kittle-2017-pick146",
+  "brown-2010-pick195",
+  "purdy-2022-pick262",
 ] as const;

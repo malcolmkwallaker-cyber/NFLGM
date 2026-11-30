@@ -6,6 +6,7 @@ import {
   challengeForDate,
   challengeIdForDate,
   DAILY_CALENDAR_V2_IDS,
+  DAILY_CALENDAR_V3_IDS,
   nextDailyReset,
   optionById,
   recordedCorrectStreaks,
@@ -69,10 +70,21 @@ describe("Daily calendar v1", () => {
     expect(new Set(DAILY_CALENDAR_V2_IDS).size).toBe(DAILY_CALENDAR_V2_IDS.length);
   });
 
+  it("starts calendar v3 only after every v2 assignment has appeared", () => {
+    expect(challengeIdForDate(at("2027-04-28", "23:59:59.999Z"))).toBe("fictional-068");
+    expect(challengeIdForDate(at("2027-04-29", "00:00:00.000Z"))).toBe("donald-2014-pick13");
+    expect(challengeIdForDate(at("2027-04-30"))).toBe("kupp-2017-pick69");
+    expect(challengeIdForDate(at("2027-05-01"))).toBe("kittle-2017-pick146");
+    expect(challengeIdForDate(at("2027-05-02"))).toBe("brown-2010-pick195");
+    expect(challengeIdForDate(at("2027-05-03"))).toBe("purdy-2022-pick262");
+    expect(challengeIdForDate(at("2027-05-04"))).toBe("kuechly-2012-pick9");
+    expect(new Set(DAILY_CALENDAR_V3_IDS).size).toBe(DAILY_CALENDAR_V3_IDS.length);
+  });
+
   it("does not move dates when candidate entries are added or the catalog is reordered", () => {
     const candidate = { ...DAILY_CHALLENGES[0], id: "candidate-not-on-calendar" };
     const altered = [candidate, ...DAILY_CHALLENGES.slice().reverse()];
-    for (const day of ["2026-10-23", "2026-10-24", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]) {
+    for (const day of ["2026-10-23", "2026-10-24", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-04-28", "2027-04-29"]) {
       expect(challengeForDate(at(day), altered).challenge.id).toBe(challengeForDate(at(day)).challenge.id);
     }
   });
