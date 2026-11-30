@@ -3,10 +3,10 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { advanceCareer, createCareer, recordCompletedSeason, retireCareer, takeJob, withJobOffers } from "@/lib/engine/career";
-import { advanceDailyProgress, challengeForDate, optionById } from "@/lib/engine/daily";
+import { applyDailyChoice, utcDay } from "@/lib/engine/daily";
 import { applyAction, createSeason } from "@/lib/engine/season";
 import { freshProfile, loadProfile, saveProfile } from "@/lib/storage";
-import type { Action, DailyResult, Profile, SeasonState } from "@/lib/types";
+import type { Action, Profile, SeasonState } from "@/lib/types";
 import {
   createHistoricTurnaroundSeason,
   type HistoricTurnaroundScenario,
@@ -36,7 +36,7 @@ type GameContextValue = {
   openJobOffers: () => void;
   acceptJob: (teamId: string) => void;
   retire: () => void;
-  playDaily: (optionId: string, day: string) => void;
+  playDaily: (input: { optionId: string; day: string; challengeId: string }) => boolean;
   season: SeasonState | null;
 };
 
@@ -278,49 +278,24 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   }, [acquireInteractionLock, router]);
 
   const playDaily = useCallback(
-    (optionId: string, day: string) => {
+    (input: { optionId: string; day: string; challengeId: string }) => {
       setError(null);
-      const today = day;
-      const alreadyPlayed = currentProfile.daily.results.some((row) => row.date === today);
-      update((prev) => {
-        if (prev.daily.results.some((row) => row.date === today)) return prev;
-        const { challenge, puzzle } = challengeForDate(new Date(`${today}T12:00:00Z`));
-        const option = optionById(challenge, optionId);
-        const result: DailyResult = {
-          date: today,
-          puzzle,
-          challengeId: challenge.id,
-          optionId,
-          grade: option.grade,
-          percentile: option.score,
-          echo: option.echo,
-        };
-        const progress = advanceDailyProgress({
-          lastPlayed: prev.daily.lastPlayed,
-          streak: prev.daily.streak,
-          freezeTokens: prev.daily.freezeTokens ?? 0,
-          frozenDates: prev.daily.frozenDates ?? [],
-          today,
-          completedBefore: prev.daily.results.length,
-        });
-        return {
-          ...prev,
-          daily: {
-            streak: progress.streak,
-            bestStreak: Math.max(prev.daily.bestStreak, progress.streak),
-            lastPlayed: today,
-            freezeTokens: progress.freezeTokens,
-            frozenDates: progress.frozenDates,
-            results: [...prev.daily.results, result].slice(-180),
-          },
-        };
-      });
-      if (!alreadyPlayed) {
+      const applied = applyDailyChoice(currentProfile, { ...input, currentDay: utcDay() });
+      if (applied.status === "accepted") {
+        commitProfile(applied.profile);
         trackGameStart("Daily");
         trackFirstAction();
+        return true;
       }
+      if (applied.status === "stale-board" || applied.status === "board-mismatch") {
+        setError("A new Daily board is available. Your old selection was not saved.");
+        window.dispatchEvent(new Event("rtr:daily-refresh"));
+      } else if (applied.status === "unknown-option") {
+        setError("That option is no longer on this board. Nothing was saved.");
+      }
+      return false;
     },
-    [update],
+    [],
   );
 
   const value = useMemo<GameContextValue>(
