@@ -917,6 +917,12 @@ function buildBoard(state: SeasonState, wave: number): Player[] {
   const needsKicker = needPositions.includes("K");
   const space = capSpace(state);
   const fits = (player: Player) => state.capMode !== "hard" || player.cap <= space + 0.05;
+  if (state.capMode === "hard" && !available.some(fits)) {
+    const affordableRepeat = pool
+      .filter(fits)
+      .sort((a, b) => b.ovr - a.ovr || a.cap - b.cap)[0];
+    if (affordableRepeat) available.push(affordableRepeat);
+  }
   const best = (players: Player[]) => players.slice().sort((a, b) => Number(fits(b)) - Number(fits(a)) || b.ovr - a.ovr || a.cap - b.cap)[0];
   const selected: Player[] = [];
   const reserve = (player?: Player) => {
