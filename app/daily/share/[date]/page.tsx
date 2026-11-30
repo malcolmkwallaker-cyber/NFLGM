@@ -23,13 +23,11 @@ export async function generateMetadata({ params }: PageProps<"/daily/share/[date
       url: item.path,
       title: item.title,
       description: item.description,
-      images: [{ url: "/brand/run-the-roster-football-logo.png", width: 960, height: 640, alt: "Run The Roster football logo" }],
     },
     twitter: {
       card: "summary_large_image",
       title: item.title,
       description: item.description,
-      images: ["/brand/run-the-roster-football-logo.png"],
     },
   };
 }
