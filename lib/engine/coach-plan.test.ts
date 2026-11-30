@@ -48,7 +48,8 @@ describe("explicit balanced coach plan", () => {
     let state = regularStart();
     const opening = coachPlanPreview(state);
     expect(opening).toMatchObject({ choices: 0, games: 0, stopReason: "major-decision" });
-    expect(opening.stopLabel).toContain("Week 1");
+    expect(opening.stopLabel).toContain(state.activeDecision?.title ?? "");
+    expect(opening.stopLabel).toContain("Opening week");
 
     while (state.phase === "regular" && state.week < 10) state = resolveAndPlay(state);
     expect(state.week).toBe(10);
