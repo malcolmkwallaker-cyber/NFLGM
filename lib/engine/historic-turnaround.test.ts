@@ -9,7 +9,7 @@ import {
 } from "@/lib/engine/historic-turnaround";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { HISTORICAL_TURNAROUND_ROSTERS } from "@/lib/data/historical-rosters";
-import { applyAction, createSeason, rosterDepthWarnings, simulateUntil, suggestAction, suggestedCuts } from "@/lib/engine/season";
+import { applyAction, campSuggestionPlan, createSeason, rosterDepthWarnings, simulateUntil, suggestAction, suggestedCuts, yourRoster } from "@/lib/engine/season";
 import { capSpace, committedPayroll, marketAsk, modeledHistoricalContract, salaryScale } from "@/lib/engine/cap";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 
@@ -58,7 +58,11 @@ describe("historic turnaround challenge contract", () => {
       season = applyAction(season, action);
     }
     const atCamp = { payroll: committedPayroll(season.teams.DAL.roster), room: capSpace(season), size: season.teams.DAL.roster.length };
-    season = applyAction(season, { type: "camp", cutIds: suggestedCuts(season) });
+    const safeCuts = suggestedCuts(season);
+    expect(campSuggestionPlan(season)).toMatchObject({ ready: false, rosterExcess: 1 });
+    const manualDepthOverride = yourRoster(season).find((player) => player.name === "Alan Ball");
+    if (!manualDepthOverride) throw new Error("Manual depth-override fixture missing");
+    season = applyAction(season, { type: "camp", cutIds: [...safeCuts, manualDepthOverride.id] });
     const afterCamp = { payroll: committedPayroll(season.teams.DAL.roster), room: capSpace(season), size: season.teams.DAL.roster.length };
     const premiumQuarterback = marketAsk({ id: "fixture-qb", name: "Fixture QB", pos: "QB", ovr: 90, age: 27, cap: 0, years: 0, potential: 90, real: false }, salaryScale(season.capLimit));
     const startingCorner = marketAsk({ id: "fixture-cb", name: "Fixture CB", pos: "CB", ovr: 84, age: 27, cap: 0, years: 0, potential: 84, real: false }, salaryScale(season.capLimit));
@@ -133,7 +137,7 @@ describe("historic turnaround challenge contract", () => {
     expect(outcomes).toEqual([
       { seed: 201000, wins: 15, net: 234 },
       { seed: 201001, wins: 11, net: 76 },
-      { seed: 201002, wins: 11, net: 115 },
+      { seed: 201002, wins: 11, net: 103 },
       { seed: 201003, wins: 16, net: 241 },
       { seed: 201004, wins: 14, net: 178 },
       { seed: 201005, wins: 13, net: 206 },
@@ -142,7 +146,7 @@ describe("historic turnaround challenge contract", () => {
       { seed: 201008, wins: 14, net: 185 },
       { seed: 201009, wins: 14, net: 196 },
       { seed: 201010, wins: 14, net: 142 },
-      { seed: 201011, wins: 15, net: 217 },
+      { seed: 201011, wins: 15, net: 231 },
     ]);
   });
   it("labels a turnaround with its source year while retaining modern simulation rules", () => {
