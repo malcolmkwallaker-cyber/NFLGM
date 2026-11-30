@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -752,6 +752,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
   const bestQuarterbackUnderContract = yourRoster(season)
     .filter((player) => player.pos === "QB" && player.years > 0)
     .sort((a, b) => b.ovr - a.ovr)[0];
+  const marketStatus = freeAgencyMarketStatus(season);
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between">
@@ -769,6 +770,28 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
       </p>
       {typeof season.flags["retention-skip"] === "string" ? (
         <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm" role="status" data-testid="retention-skip-note">{String(season.flags["retention-skip"])}</p>
+      ) : null}
+      <section className="rounded-xl border border-white/10 bg-black/20 p-3" aria-label="Roster needs" data-testid="fa-needs-strip">
+        <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Roster needs</p>
+        <p className="mt-1 text-sm">{marketStatus.positions.length ? marketStatus.positions.join(" · ") : "No position is below the compact roster target."}</p>
+        {season.faWave > 1 && marketStatus.positions.length ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {marketStatus.affordableNeedMatches.length
+              ? `${marketStatus.affordableNeedMatches.length} need match${marketStatus.affordableNeedMatches.length === 1 ? "" : "es"} on this wave fit the current ${money(space)} room.`
+              : marketStatus.needMatches.length
+                ? `Need matches reached this wave, but none fit the current ${money(space)} room.`
+                : "No available player in this wave matches the listed shortages; advancing may reveal a different mix."}
+          </p>
+        ) : null}
+      </section>
+      {season.faWave > 1 && marketStatus.starBrief ? (
+        <p className={`rounded-lg border px-3 py-2 text-sm ${marketStatus.affordableStars.length ? "border-primary/40 bg-primary/5" : "border-amber-300/30 bg-amber-300/5 text-amber-100"}`} data-testid="fa-star-path">
+          {marketStatus.affordableStars.length
+            ? `Owner brief path: ${marketStatus.affordableStars[0].name} is a ${marketStatus.affordableStars[0].ovr} OVR headline player whose ask fits your current room.`
+            : marketStatus.stars.length
+              ? `No star offer fits: the lowest headline-player ask is ${money(Math.min(...marketStatus.stars.map((player) => player.cap)))}, with ${money(space)} available.`
+              : "No headline player reached this wave. The owner request cannot be satisfied here without inventing an automatic signing."}
+        </p>
       ) : null}
       {season.faWave === 1 ? (
         <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-muted-foreground">
@@ -880,9 +903,11 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
               </p>
               <p className="text-xs text-muted-foreground">
                 {player.ovr} OVR · age {player.age} · ask {money(player.cap)} / year · projected {formatContractTerm(offerYears(player))}
-                {own ? " · your own" : player.origin === "modeled-historical-market" ? " · modeled historical market" : player.origin ? ` · from ${player.origin}` : " · modeled open market"}
+                {own ? " · your own" : player.origin === "modeled-historical-market" ? " · modeled historical market" : player.origin === "modeled-owner-brief-market" ? " · fictional owner-brief market path" : player.origin === "modeled-open-market" ? " · modeled open market" : player.origin ? ` · from ${player.origin}` : " · modeled open market"}
                 {player.age >= 31 ? " · veteran-adjusted annual ask" : ""}
               </p>
+              {marketStatus.positions.includes(player.pos) ? <p className="mt-1 text-xs text-primary">Roster need match · {player.pos}</p> : null}
+              {marketStatus.starBrief && player.ovr >= 86 ? <p className="mt-1 text-xs text-primary">Owner brief · headline-player route</p> : null}
               {own && player.ovr >= 76 ? <p className="mt-1 text-xs text-primary">Core retention candidate</p> : null}
               {!listedOfferFits ? (
                 <p className="mt-1 max-w-xl text-xs text-amber-200">

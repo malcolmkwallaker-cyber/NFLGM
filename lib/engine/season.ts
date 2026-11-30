@@ -832,7 +832,66 @@ function freeAgentPool(state: SeasonState): Player[] {
     kicker.cap = Math.round(marketAsk(kicker, salaryScale(state.capLimit)) * 10) / 10;
     pool.push(kicker);
   }
+  const contracted = yourRoster(state).filter((player) => player.years > 0);
+  const shortagePositions = [...needs(contracted)].filter((pos) => pos !== "K");
+  const modeledRng = makeRng(hashSeed(state.seed, state.year, "modeled-need-market-v1"));
+  const usedNames = new Set([
+    ...Object.values(state.teams).flatMap((team) => team.roster.map((player) => player.name)),
+    ...pool.map((player) => player.name),
+  ]);
+  const modeledName = () => {
+    for (let attempt = 0; attempt < FIRSTS.length * LASTS.length; attempt += 1) {
+      const candidate = `${FIRSTS[modeledRng.int(FIRSTS.length)]} ${LASTS[modeledRng.int(LASTS.length)]}`;
+      if (!usedNames.has(candidate)) {
+        usedNames.add(candidate);
+        return candidate;
+      }
+    }
+    return `Market Prospect ${usedNames.size + 1}`;
+  };
+  for (const pos of shortagePositions.slice(0, 4)) {
+    if (pool.some((player) => player.pos === pos)) continue;
+    const ovr = 72 + modeledRng.int(8);
+    const age = 25 + modeledRng.int(6);
+    const player: Player = {
+      id: `modeled-need-${state.year}-${state.seed}-${pos}`,
+      name: modeledName(), pos, ovr, age, cap: 0, years: 0,
+      potential: Math.min(84, ovr + 3), real: false, drafted: false, origin: historicalMarket ? "modeled-historical-market" : "modeled-open-market",
+    };
+    player.cap = Math.round(marketAsk(player, salaryScale(state.capLimit)) * 1.04 * 10) / 10;
+    pool.push(player);
+  }
+  const starBrief = String(state.flags.plan ?? state.owner.priority) === "stars";
+  const availableRoom = capSpace(state);
+  const affordableStar = pool.some((player) => player.ovr >= 86 && (state.capMode !== "hard" || player.cap <= availableRoom + 0.05));
+  if (starBrief && !affordableStar) {
+    const pos = shortagePositions[0] ?? "WR";
+    const ovr = 88;
+    const player: Player = {
+      id: `modeled-star-${state.year}-${state.seed}-${pos}`,
+      name: modeledName(), pos, ovr, age: 28, cap: 0, years: 0,
+      potential: 90, real: false, drafted: false, origin: historicalMarket ? "modeled-historical-market" : "modeled-owner-brief-market",
+    };
+    player.cap = Math.round(marketAsk(player, salaryScale(state.capLimit)) * 1.12 * 10) / 10;
+    if (state.capMode !== "hard" || player.cap <= availableRoom + 0.05) pool.push(player);
+  }
   return pool.sort((a, b) => b.ovr - a.ovr);
+}
+
+export function freeAgencyNeedPositions(state: SeasonState): Pos[] {
+  return [...needs(yourRoster(state).filter((player) => player.years > 0))];
+}
+
+export function freeAgencyMarketStatus(state: SeasonState) {
+  const positions = freeAgencyNeedPositions(state);
+  const space = capSpace(state);
+  const fits = (player: Player) => state.capMode !== "hard" || player.cap <= space + 0.05;
+  const needMatches = state.faBoard.filter((player) => positions.includes(player.pos));
+  const affordableNeedMatches = needMatches.filter(fits);
+  const starBrief = String(state.flags.plan ?? state.owner.priority) === "stars";
+  const stars = state.faBoard.filter((player) => player.ovr >= 86);
+  const affordableStars = stars.filter(fits);
+  return { positions, needMatches, affordableNeedMatches, starBrief, stars, affordableStars, space };
 }
 
 function buildBoard(state: SeasonState, wave: number): Player[] {
@@ -854,16 +913,28 @@ function buildBoard(state: SeasonState, wave: number): Player[] {
       years: 0, potential: 68, real: false, drafted: false, origin: state.historicalId || state.flags.historicalRosterScenarioId ? "modeled-historical-market" : "modeled-open-market",
     });
   }
-  const needsKicker = !yourRoster(state).some((player) => player.pos === "K" && player.years > 0);
-  const quarterback = available.find((player) => player.pos === "QB");
-  const kicker = needsKicker ? available.find((player) => player.pos === "K") : undefined;
-  const reserved = [quarterback, kicker].filter((player): player is Player => Boolean(player));
+  const needPositions = freeAgencyNeedPositions(state);
+  const needsKicker = needPositions.includes("K");
   const space = capSpace(state);
-  const preferred = available.filter((player) => !reserved.some((held) => held.id === player.id));
-  const selected = [...preferred.slice(0, OUTSIDE_BOARD_SIZE - reserved.length), ...reserved];
+  const fits = (player: Player) => state.capMode !== "hard" || player.cap <= space + 0.05;
+  const best = (players: Player[]) => players.slice().sort((a, b) => Number(fits(b)) - Number(fits(a)) || b.ovr - a.ovr || a.cap - b.cap)[0];
+  const selected: Player[] = [];
+  const reserve = (player?: Player) => {
+    if (player && selected.length < OUTSIDE_BOARD_SIZE && !selected.some((held) => held.id === player.id)) selected.push(player);
+  };
+  reserve(best(available.filter((player) => player.pos === "QB")));
+  if (needsKicker) reserve(best(available.filter((player) => player.pos === "K")));
+  if (String(state.flags.plan ?? state.owner.priority) === "stars") reserve(best(available.filter((player) => player.ovr >= 86 && fits(player))));
+  for (const pos of needPositions) {
+    reserve(best(available.filter((player) => player.pos === pos && fits(player))));
+  }
+  const preferred = available
+    .filter((player) => !selected.some((held) => held.id === player.id))
+    .sort((a, b) => Number(fits(b)) - Number(fits(a)) || Number(needPositions.includes(b.pos)) - Number(needPositions.includes(a.pos)) || b.ovr - a.ovr || a.cap - b.cap);
+  selected.push(...preferred.slice(0, OUTSIDE_BOARD_SIZE - selected.length));
   if (state.capMode === "hard" && !selected.some((player) => player.cap <= space + 0.05)) {
     const affordable = preferred.find((player) => player.cap <= space + 0.05);
-    const replace = selected.findLastIndex((player) => !reserved.some((held) => held.id === player.id));
+    const replace = selected.findLastIndex((player) => player.pos !== "QB");
     if (affordable && replace >= 0) selected[replace] = affordable;
   }
   state.flags.faShown = [...shown, ...selected.map((player) => player.id)].join(",");
