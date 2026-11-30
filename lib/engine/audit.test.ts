@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { advanceCareer, createCareer, recordCompletedSeason, retireCareer, takeJob, withJobOffers } from "@/lib/engine/career";
-import { advancedLines, applyAction, applyChampionshipMeterBonus, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capCutDeadMoney, capSpace, createSeason, draftCapImpact, draftFinishOverage, ensureMinimumRoster, meterImpactPreview, nextCareerCap, ownerGameChange, payroll, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, playerTradeValue, recapDecisionLines, rolloverSeason, rosterDepthWarnings, rosterForDisplay, seasonDrivers, simulateUntil, staffImpactPreview, suggestedCuts, suggestAction, tradeFairness, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, visiblePlayerOverall, yourRoster } from "@/lib/engine/season";
+import { advancedLines, applyAction, applyChampionshipMeterBonus, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capCutDeadMoney, capSpace, createSeason, draftCapImpact, draftFinishOverage, ensureMinimumRoster, meterImpactPreview, nextCareerCap, ownerGameChange, payroll, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, playerTradeValue, recapDecisionLines, rolloverSeason, rosterDepthWarnings, rosterForDisplay, scoutingRevealLabel, seasonDrivers, simulateUntil, staffImpactPreview, suggestedCuts, suggestAction, tradeFairness, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, visiblePlayerOverall, yourRoster } from "@/lib/engine/season";
 import type { Phase, Player, Pos, SeasonState, TradeOffer } from "@/lib/types";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 import { FREE_TESTING_MODE, hasFullAccess } from "@/lib/access";
@@ -718,6 +718,9 @@ describe("audit regressions", () => {
     expect(playerRatingLabel(state, drafted)).toBe("scout 91");
     state.phase = "camp";
     expect(playerRatingLabel(state, drafted)).toBe("actual 88 · scout 91");
+    expect(scoutingRevealLabel(drafted)).toBe("Your scouts were 3 points high.");
+    expect(scoutingRevealLabel({ ...drafted, perceived: 86 })).toBe("Your scouts were 2 points low.");
+    expect(scoutingRevealLabel({ ...drafted, perceived: 88 })).toBe("Your scouts matched the actual grade.");
     state.phase = "regular";
     drafted.ovr = 86;
     expect(playerRatingLabel(state, drafted)).toBe("current 86 · draft scout 91");

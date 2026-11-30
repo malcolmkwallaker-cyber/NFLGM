@@ -13,7 +13,7 @@ import { capSpace, committedPayroll, financialLimitLabel, financialRoomLabel, ma
 import { ROLE_LABEL } from "@/lib/data/staff";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -315,7 +315,7 @@ function Intro({
           : "you to protect the culture";
   return (
     <section className="stadium-panel space-y-3 rounded-2xl border p-4">
-      <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{season.owner.name}</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{season.owner.name} · fictional owner</p>
       <h2 className="font-display text-2xl tracking-wide">The owner wants {ownerGoal}.</h2>
       <p className="text-sm leading-relaxed text-muted-foreground">{season.owner.note}</p>
       <label className="block text-sm">
@@ -374,8 +374,11 @@ function Staff({ season, role }: { season: SeasonState; role: StaffRole }) {
             </span>
             <span className="mt-1 block text-sm text-muted-foreground">{member.blurb}</span>
             <span className="mt-2 block text-xs uppercase tracking-wider text-muted-foreground">
-              Lead {member.leadership} · Develop {member.development} · Aggression {member.aggression} · Cost {member.cost}
+              {role === "scout"
+                ? `Accuracy ${member.leadership} · Range ${member.development} · Speed ${member.aggression} · Cost ${member.cost}`
+                : `Lead ${member.leadership} · Develop ${member.development} · Aggression ${member.aggression} · Cost ${member.cost}`}
             </span>
+            {role === "scout" ? <span className="mt-1 block text-xs text-muted-foreground">Accuracy grades consistency, Range covers how many player types the department handles well, and Speed reflects turnaround before the draft.</span> : null}
             <span className="mt-2 block text-xs text-muted-foreground">
               If hired: owner {meterPreview(impact.owner, 96)}, fans {meterPreview(impact.fans, 100)}, locker {meterPreview(impact.locker, 96)}.
             </span>
@@ -1055,6 +1058,7 @@ function Camp({
                 />
                 <span>
                   <span className={cut ? "text-muted-foreground line-through" : ""}>{player.pos} {player.name}</span>
+                  {scoutingRevealLabel(player) ? <span className="block text-xs text-primary">{scoutingRevealLabel(player)}</span> : null}
                   {protections.length ? (
                     <span className="block text-xs text-amber-200">{protections.join(" · ")} · {money(campCutDeadMoney(season, [player.id]))} dead money</span>
                   ) : null}

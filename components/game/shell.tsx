@@ -11,17 +11,22 @@ import { useGame } from "@/components/profile";
 import { Button } from "@/components/ui/button";
 import { GoogleAnalytics } from "@/components/google-analytics";
 
-const LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/daily", label: "Daily" },
-  { href: "/turnaround", label: "Turnaround" },
+const PLAY_LINKS = [
   { href: "/play", label: "Resume game" },
-  { href: "/season", label: "Season" },
-  { href: "/career", label: "Career" },
-  { href: "/historical", label: "Classic teams" },
-  { href: "/guides", label: "Guides" },
-  { href: "/leaderboard", label: "Scores" },
+  { href: "/season", label: "Single Season" },
+  { href: "/career", label: "Career GM" },
+  { href: "/turnaround", label: "Historic Turnaround" },
+];
+
+const SCORE_LINKS = [
+  { href: "/leaderboard", label: "Personal scores" },
   { href: "/leagues", label: "Score rooms" },
+];
+
+const HELP_LINKS = [
+  { href: "/guides", label: "Guides" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/articles", label: "Articles" },
 ];
 
 const FOOTER_LINKS = [
@@ -36,7 +41,7 @@ const FOOTER_LINKS = [
   { href: "/stats", label: "Stats" },
   { href: "/leaderboard", label: "Personal leaderboard" },
   { href: "/settings", label: "Settings" },
-  { href: "/upgrade/", label: "Features" },
+  { href: "/features/", label: "Game features" },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -73,19 +78,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
           <nav aria-label="Main navigation" className="ml-auto hidden flex-wrap items-center justify-end gap-1 md:flex">
-            {LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-white/5 hover:text-foreground",
-                  activePath === link.href && "bg-white/10 text-foreground",
-                )}
-                aria-current={activePath === link.href ? "page" : undefined}
-              >
-                {link.label}
-              </Link>
-            ))}
+            <DesktopMenu label="Play" links={PLAY_LINKS} path={activePath} />
+            <DesktopLink href="/daily" label="Daily" path={activePath} />
+            <DesktopLink href="/historical" label="Classic teams" path={activePath} />
+            <DesktopMenu label="Scores" links={SCORE_LINKS} path={activePath} />
+            <DesktopMenu label="Help" links={HELP_LINKS} path={activePath} />
           </nav>
           <Button
             type="button"
@@ -145,5 +142,38 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
     </div>
+  );
+}
+
+function DesktopLink({ href, label, path }: { href: string; label: string; path: string }) {
+  const current = path === href;
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-white/5 hover:text-foreground",
+        current && "bg-white/10 text-foreground",
+      )}
+      aria-current={current ? "page" : undefined}
+    >
+      {label}
+    </Link>
+  );
+}
+
+function DesktopMenu({ label, links, path }: { label: string; links: readonly { href: string; label: string }[]; path: string }) {
+  const active = links.some((link) => path === link.href);
+  return (
+    <details className="group relative" data-testid={`desktop-menu-${label.toLowerCase()}`}>
+      <summary className={cn(
+        "cursor-pointer list-none rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-white/5 hover:text-foreground [&::-webkit-details-marker]:hidden",
+        active && "bg-white/10 text-foreground",
+      )}>
+        {label}<span aria-hidden="true" className="ml-1 text-[10px]">▾</span>
+      </summary>
+      <div className="absolute right-0 top-full z-40 mt-1 min-w-44 space-y-1 rounded-lg border border-white/10 bg-[#111925] p-2 shadow-xl">
+        {links.map((link) => <DesktopLink key={link.href} {...link} path={path} />)}
+      </div>
+    </details>
   );
 }

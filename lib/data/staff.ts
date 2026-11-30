@@ -16,7 +16,7 @@ const POOL: StaffMember[] = [
   { id: "nash", name: "Robin Nash", role: "oc", scheme: "Power", leadership: 4, development: 3, aggression: 3, culture: 4, cost: 1, blurb: "Two tight ends and a back who falls forward." },
   { id: "quinn", name: "Ellis Quinn", role: "dc", scheme: "Wide-9", leadership: 3, development: 3, aggression: 5, culture: 2, cost: 2, blurb: "Rush four and dare you to block them. Gives up some explosives." },
   { id: "hart", name: "Noelle Hart", role: "dc", scheme: "Two-high", leadership: 4, development: 4, aggression: 2, culture: 4, cost: 2, blurb: "Takes the deep ball away and lives with the checkdown." },
-  { id: "briggs", name: "Calvin Briggs", role: "dc", scheme: "Odd front", leadership: 5, development: 2, aggression: 4, culture: 3, cost: 3, blurb: "A loud room and a lot of simulated pressure." },
+  { id: "briggs", name: "Calvin Briggs", role: "dc", scheme: "Odd front", leadership: 5, development: 2, aggression: 4, culture: 3, cost: 3, blurb: "A loud room and a lot of disguised pressure." },
   { id: "santos", name: "Eva Santos", role: "dc", scheme: "Cover 3", leadership: 3, development: 5, aggression: 3, culture: 5, cost: 1, blurb: "Develops corners. Does not blitz herself into a headline." },
   { id: "reed", name: "Jonah Reed", role: "dc", scheme: "Man heavy", leadership: 4, development: 3, aggression: 4, culture: 2, cost: 2, blurb: "Press man and a single high safety. Corners have to be real." },
   { id: "adebayo", name: "Tunde Adebayo", role: "scout", scheme: "Southeast", leadership: 3, development: 5, aggression: 2, culture: 4, cost: 2, blurb: "Accurate on skill, foggy on the trenches. Your board will be honest." },

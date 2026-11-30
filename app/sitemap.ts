@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/faq", changeFrequency: "monthly", priority: 0.5, lastModified: "2026-11-25" },
     { path: "/changelog", changeFrequency: "monthly", priority: 0.4, lastModified: "2026-11-25" },
     { path: "/articles", changeFrequency: "weekly", priority: 0.5, lastModified: "2026-11-25" },
+    { path: "/features", changeFrequency: "monthly", priority: 0.4, lastModified: "2026-11-30" },
   ] as const;
 
   const newsLastModified = publishedArticles.filter(({ legacySection }) => legacySection === "news").map(({ published, updated }) => updated ?? published).sort().at(-1);
