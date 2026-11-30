@@ -84,6 +84,12 @@ export interface StaffMember {
   legend?: boolean;
 }
 
+export interface StaffBudget {
+  season: number;
+  limit: number;
+  spent: number;
+}
+
 export interface TeamSeason {
   id: string;
   roster: Player[];
@@ -272,6 +278,7 @@ export interface SeasonState {
   owner: { name: string; priority: string; note: string };
   staff: Partial<Record<StaffRole, StaffMember>>;
   market: Record<StaffRole, StaffMember[]>;
+  staffBudget?: StaffBudget;
   directory: TeamInfo[];
   teams: Record<string, TeamSeason>;
   capLimit: number;

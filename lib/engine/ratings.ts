@@ -20,6 +20,41 @@ function best(roster: Player[], pos: Pos, promotedId?: string): number {
   return take.reduce((s, player) => s + effectiveOvr(player), 0) / take.length;
 }
 
+const SCHEME_POSITIONS: Record<string, Pos[]> = {
+  "Outside zone": ["OL", "RB"],
+  "Wide zone": ["OL", "RB"],
+  "Shanahan tree": ["OL", "RB", "TE"],
+  "Play-action": ["QB", "OL", "TE"],
+  "Under center": ["OL", "TE", "RB"],
+  Power: ["OL", "RB", "TE"],
+  "Gap scheme": ["OL", "RB"],
+  Spread: ["QB", "WR"],
+  "Air raid": ["QB", "WR", "OL"],
+  RPO: ["QB", "WR", "RB"],
+  "Match quarters": ["CB", "S"],
+  "Wide-9": ["EDGE", "DL"],
+  "Two-high": ["S", "CB", "LB"],
+  "Odd front": ["DL", "LB", "EDGE"],
+  "Cover 3": ["CB", "S", "LB"],
+  "Man heavy": ["CB", "EDGE"],
+};
+
+export function staffSchemeFit(roster: Player[], member: StaffMember): { score: number; label: string; detail: string; bonus: number } {
+  const positions = SCHEME_POSITIONS[member.scheme];
+  if (!positions) {
+    const score = Math.max(1, Math.min(5, member.development));
+    return { score, label: score >= 4 ? "Strong" : score === 3 ? "Mixed" : "Thin", detail: "Scouting reach and development", bonus: 0 };
+  }
+  const rating = positions.reduce((sum, pos) => sum + best(roster, pos), 0) / positions.length;
+  const score = clamp(Math.round((rating - 64) / 4), 1, 5);
+  return {
+    score,
+    label: score >= 5 ? "Excellent" : score === 4 ? "Good" : score === 3 ? "Mixed" : "Poor",
+    detail: `${positions.join(" / ")} personnel`,
+    bonus: (score - 3) * 0.25,
+  };
+}
+
 export function offenseRating(roster: Player[], staff?: Partial<{ hc: StaffMember; oc: StaffMember }>, extras = 0, promotedId?: string): number {
   const qb = best(roster, "QB", promotedId);
   const skill =
@@ -30,6 +65,8 @@ export function offenseRating(roster: Player[], staff?: Partial<{ hc: StaffMembe
   let rating = qb * 0.42 + skill * 0.58;
   if (staff?.hc) rating += (staff.hc.leadership - 3) * 0.7;
   if (staff?.oc) rating += (staff.oc.aggression - 3) * 0.35 + (staff.oc.development - 3) * 0.25;
+  if (staff?.hc && ["Outside zone", "Wide zone", "Play-action", "Gap scheme", "Spread"].includes(staff.hc.scheme)) rating += staffSchemeFit(roster, staff.hc).bonus;
+  if (staff?.oc) rating += staffSchemeFit(roster, staff.oc).bonus;
   return clamp(rating + extras, 50, 99);
 }
 
@@ -42,6 +79,8 @@ export function defenseRating(roster: Player[], staff?: Partial<{ hc: StaffMembe
   let rating = front * 0.55 + cover * 0.45;
   if (staff?.hc) rating += (staff.hc.leadership - 3) * 0.55;
   if (staff?.dc) rating += (staff.dc.aggression - 3) * 0.4 + (staff.dc.leadership - 3) * 0.3;
+  if (staff?.hc && ["Match quarters"].includes(staff.hc.scheme)) rating += staffSchemeFit(roster, staff.hc).bonus;
+  if (staff?.dc) rating += staffSchemeFit(roster, staff.dc).bonus;
   return clamp(rating + extras, 50, 99);
 }
 

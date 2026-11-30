@@ -65,6 +65,27 @@ const COLLEGES = ["Georgia", "Ohio State", "Alabama", "Michigan", "Oregon", "Tex
 const POS_CYCLE: Pos[] = ["QB", "EDGE", "WR", "OL", "CB", "DL", "RB", "LB", "TE", "S", "WR", "OL", "CB", "EDGE"];
 
 const ROLES: StaffRole[] = ["hc", "oc", "dc", "scout"];
+export const STAFF_BUDGET_LIMIT = 10;
+
+export function ensureStaffBudget(state: SeasonState): void {
+  if (state.staffBudget) return;
+  const spent = Object.values(state.staff).reduce((total, member) => total + (member?.cost ?? 0), 0);
+  const remainingRoles = ROLES.slice(state.staffStep);
+  const minimumRemaining = remainingRoles.reduce((total, role) => {
+    const lowest = Math.min(...(state.market[role] ?? []).map((member) => member.cost));
+    return total + (Number.isFinite(lowest) ? lowest : 0);
+  }, 0);
+  state.staffBudget = {
+    season: state.year,
+    limit: Math.max(STAFF_BUDGET_LIMIT, spent + minimumRemaining),
+    spent,
+  };
+}
+
+export function staffBudgetRemaining(state: SeasonState): number {
+  ensureStaffBudget(state);
+  return Math.max(0, state.staffBudget!.limit - state.staffBudget!.spent);
+}
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -146,6 +167,7 @@ export function prepareNewJob(state: SeasonState, teamId: string, previousTeamId
   state.phase = "intro";
   state.staff = {};
   state.staffStep = 0;
+  state.staffBudget = { season: state.year, limit: STAFF_BUDGET_LIMIT, spent: 0 };
   state.owner = { name: ownerName, priority: ownerPriority, note: ownerNote(ownerPriority, state.year) };
   state.market = staffMarket(rng, [], [ownerName]);
   state.meters = {
@@ -271,6 +293,7 @@ export function createSeason(input: {
     },
     staff: {},
     market: staffMarket(rng, historical?.legends ?? [], [ownerName]),
+    staffBudget: { season: year, limit: STAFF_BUDGET_LIMIT, spent: 0 },
     directory,
     teams,
     capLimit: historical?.capLimit ?? PROJECTED_CAP,
@@ -611,7 +634,10 @@ function doHire(state: SeasonState, id: string): SeasonState {
   const role = ROLES[state.staffStep] ?? "hc";
   const member = state.market[role].find((s) => s.id === id);
   if (!member) throw new Error("That candidate already left");
+  const remaining = staffBudgetRemaining(state);
+  if (member.cost > remaining) throw new Error(`That hire costs ${member.cost} staff points; only ${remaining} remain`);
   state.staff[role] = member;
+  state.staffBudget!.spent += member.cost;
   const impact = staffImpactPreview(state, member);
   const owner = impact.owner.requested;
   const fans = impact.fans.requested;
@@ -631,7 +657,7 @@ function doHire(state: SeasonState, id: string): SeasonState {
         : role === "scout"
           ? `${member.name} will shape the board. A quiet hire can still decide the loudest weekend.`
           : `${member.name} brings a ${member.scheme.toLowerCase()} plan. Scheme fit matters more than the press conference.`,
-    analytics: `${member.scheme} is the tell. Leadership ${member.leadership}/5, development ${member.development}/5. ${meterChanges(before, state.meters)}${completedStaff ? ` Cap room now ${formatMoney(capSpace(state))}.` : ""}`,
+    analytics: `${member.scheme} is the tell. Leadership ${member.leadership}/5, development ${member.development}/5. Staff budget ${staffBudgetRemaining(state)}/${state.staffBudget!.limit}. ${meterChanges(before, state.meters)}${completedStaff ? ` Cap room now ${formatMoney(capSpace(state))}.` : ""}`,
   });
   return state;
 }
@@ -3526,6 +3552,7 @@ export function suggestAction(state: SeasonState): Action | null {
   if (state.phase === "staff") {
     const role = ROLES[state.staffStep] ?? "hc";
     const best = state.market[role]
+      .filter((member) => member.cost <= staffBudgetRemaining(state))
       .slice()
       .sort((a, b) => staffScore(b, state.owner.priority) - staffScore(a, state.owner.priority))[0];
     return best ? { type: "hire", id: best.id } : null;
@@ -3751,6 +3778,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
   const rng = makeRng(hashSeed(state.seed, "age", state.year + 1));
   const priorDraftOrder = Object.fromEntries(Object.entries(state.teams).map(([id, team]) => [id, { wins: team.wins, diff: team.pf - team.pa }]));
   next.year += 1;
+  next.staffBudget = { season: next.year, limit: STAFF_BUDGET_LIMIT, spent: 0 };
   next.phase = "intro";
   next.week = 1;
   next.staffStep = ROLES.length;
