@@ -1746,17 +1746,25 @@ function campReleaseCharge(state: SeasonState, player: Player): number {
 }
 
 export function suggestedCuts(state: SeasonState): string[] {
-  return campCutPlan(state, true);
+  return campSuggestionPlan(state).cutIds;
 }
 
-function campCutPlan(state: SeasonState, protectDrafteesAndStars: boolean): string[] {
+export type CampSuggestionPlan = {
+  cutIds: string[];
+  ready: boolean;
+  capShortfall: number;
+  rosterExcess: number;
+  depthWarnings: { pos: Pos; count: number; target: number }[];
+};
+
+export function campSuggestionPlan(state: SeasonState): CampSuggestionPlan {
   const roster = yourRoster(state);
   const counts = new Map<Pos, number>();
   for (const { pos } of roster) counts.set(pos, (counts.get(pos) ?? 0) + 1);
-  const depthPenalty = (pos: Pos) => {
-    const count = counts.get(pos) ?? 0;
-    return count <= 1 ? 2 : Number(count <= (CAMP_DEPTH_TARGETS[pos] ?? 1));
-  };
+  const safeFloors = new Map<Pos, number>(
+    (Object.entries(CAMP_DEPTH_TARGETS) as [Pos, number][])
+      .map(([pos, target]) => [pos, Math.min(counts.get(pos) ?? 0, target)]),
+  );
 
   const candidates = roster.map((player) => ({
     player,
@@ -1772,30 +1780,14 @@ function campCutPlan(state: SeasonState, protectDrafteesAndStars: boolean): stri
     if (!needRosterSpace && deficit === 0) break;
 
     const available = candidates.filter(({ player, savings, protections }) => !cuts.has(player.id)
-      && (!protectDrafteesAndStars || !protections.some((reason) => reason === "Drafted this year" || reason === "80+ overall"))
-      && (player.pos !== "QB" || (counts.get("QB") ?? 0) > 1)
+      && protections.length === 0
+      && (counts.get(player.pos) ?? 0) > (safeFloors.get(player.pos) ?? 1)
       && (needRosterSpace || savings > 0));
-    // Reserve enough cuts to clear the cap within the roster limit and keep a quarterback.
-    const bySavings = available.filter(({ savings }) => savings > 0).sort((a, b) => b.savings - a.savings);
-    const cutLimit = roster.length - MIN_ROSTER;
-    const canClearCap = (player: Player) => {
-      const plan = [...cuts, player.id];
-      let quarterbacks = (counts.get("QB") ?? 0) - Number(player.pos === "QB");
-      for (const { player: other } of bySavings) {
-        if (plan.length >= cutLimit) break;
-        if (other.id === player.id || (other.pos === "QB" && quarterbacks <= 1)) continue;
-        plan.push(other.id);
-        if (other.pos === "QB") quarterbacks -= 1;
-      }
-      return campCapSpaceAfterCuts(state, plan) >= 0;
-    };
-    const viable = deficit > 0 ? available.filter(({ player }) => canClearCap(player)) : available;
-    const next = (viable.length ? viable : available)
+    const next = available
       .sort((a, b) => {
-        const depth = depthPenalty(a.player.pos) - depthPenalty(b.player.pos);
-        const protection = Number(a.protections.length > 0) - Number(b.protections.length > 0);
-        if (deficit === 0) return depth || protection || a.dead - b.dead || a.player.ovr - b.player.ovr;
-        if (protection) return protection;
+        const aSurplus = (counts.get(a.player.pos) ?? 0) - (safeFloors.get(a.player.pos) ?? 1);
+        const bSurplus = (counts.get(b.player.pos) ?? 0) - (safeFloors.get(b.player.pos) ?? 1);
+        if (deficit === 0) return bSurplus - aSurplus || a.dead - b.dead || a.player.ovr - b.player.ovr;
         if (deficit > 0) {
           const aClearsCap = a.savings >= deficit;
           const bClearsCap = b.savings >= deficit;
@@ -1803,8 +1795,7 @@ function campCutPlan(state: SeasonState, protectDrafteesAndStars: boolean): stri
             || (aClearsCap ? a.dead - b.dead || a.savings - b.savings : a.dead / a.savings - b.dead / b.savings || b.savings - a.savings);
           if (capFit) return capFit;
         }
-        const extraKicker = Number(b.player.pos === "K") - Number(a.player.pos === "K");
-        return extraKicker || a.player.ovr - b.player.ovr || b.player.age - a.player.age || b.savings - a.savings;
+        return bSurplus - aSurplus || a.player.ovr - b.player.ovr || b.player.age - a.player.age || b.savings - a.savings;
       })[0];
     if (!next) break;
 
@@ -1819,6 +1810,50 @@ function campCutPlan(state: SeasonState, protectDrafteesAndStars: boolean): stri
     const smaller = [...cuts].filter((cutId) => cutId !== id);
     if (state.capMode === "hard" && campCapSpaceAfterCuts(state, smaller) < -0.05) continue;
     cuts.delete(id);
+  }
+  const cutIds = [...cuts];
+  const capShortfall = state.capMode === "hard" ? Math.max(0, -campCapSpaceAfterCuts(state, cutIds)) : 0;
+  const rosterExcess = Math.max(0, roster.length - cutIds.length - 26);
+  const depthWarnings = rosterDepthWarnings(roster, cutIds);
+  const worsenedDepth = depthWarnings.some(({ pos, count }) => count < (safeFloors.get(pos) ?? 0));
+  return {
+    cutIds,
+    ready: capShortfall <= 0.05 && rosterExcess === 0 && !worsenedDepth,
+    capShortfall: Math.round(capShortfall * 10) / 10,
+    rosterExcess,
+    depthWarnings,
+  };
+}
+
+// Non-interactive audits and legacy simulations retain the pre-safety completion
+// policy. The player-facing suggestion button never calls this fallback.
+function legacyAutomatedCampCuts(state: SeasonState): string[] {
+  const roster = yourRoster(state);
+  const counts = new Map<Pos, number>();
+  for (const { pos } of roster) counts.set(pos, (counts.get(pos) ?? 0) + 1);
+  const safeFloors = new Map<Pos, number>(
+    (Object.entries(CAMP_DEPTH_TARGETS) as [Pos, number][])
+      .map(([pos, target]) => [pos, Math.min(counts.get(pos) ?? 0, target)]),
+  );
+  const cuts = new Set<string>();
+  while (roster.length - cuts.size > MIN_ROSTER) {
+    const needRosterSpace = roster.length - cuts.size > 26;
+    const deficit = state.capMode === "hard" ? Math.max(0, -campCapSpaceAfterCuts(state, [...cuts])) : 0;
+    if (!needRosterSpace && deficit <= 0.05) break;
+    const next = roster
+      .filter((player) => !cuts.has(player.id)
+        && (counts.get(player.pos) ?? 0) > (safeFloors.get(player.pos) ?? 1)
+        && (needRosterSpace || (player.years > 0 ? player.cap : 0) - campReleaseCharge(state, player) > 0))
+      .sort((a, b) => {
+        const aProtected = Number(campCutProtections(state, a).length > 0);
+        const bProtected = Number(campCutProtections(state, b).length > 0);
+        const aSavings = (a.years > 0 ? a.cap : 0) - campReleaseCharge(state, a);
+        const bSavings = (b.years > 0 ? b.cap : 0) - campReleaseCharge(state, b);
+        return aProtected - bProtected || a.ovr - b.ovr || bSavings - aSavings;
+      })[0];
+    if (!next) break;
+    cuts.add(next.id);
+    counts.set(next.pos, (counts.get(next.pos) ?? 1) - 1);
   }
   return [...cuts];
 }
@@ -3042,7 +3077,10 @@ export function suggestAction(state: SeasonState): Action | null {
     ).find((prospect) => draftCapImpact(state, onClock.round, prospect.pos).overage === 0);
     return pick ? { type: "draft", prospectId: pick.id } : { type: "draft-pass" };
   }
-  if (state.phase === "camp") return { type: "camp", cutIds: suggestedCuts(state) };
+  if (state.phase === "camp") {
+    const plan = campSuggestionPlan(state);
+    return { type: "camp", cutIds: plan.ready ? plan.cutIds : legacyAutomatedCampCuts(state) };
+  }
   if (state.phase === "regular") {
     if (state.shop) return { type: "shop-resolve", accept: false };
     if (state.activeDecision) return { type: "decide", choiceId: state.activeDecision.options[0]?.id ?? "balanced" };
@@ -3072,11 +3110,9 @@ export function simulateUntil(
     if (current.phase === "fired" || current.phase === "recap") return current;
     if (current.phase === "camp") {
       if (options.stopAtDecision) return current;
-      // Full-run simulations can choose protected players when the roster cannot otherwise be made legal.
-      const plan = suggestedCuts(current);
-      const eligible = yourRoster(current).length - plan.length <= 26
-        && (current.capMode !== "hard" || campCapSpaceAfterCuts(current, plan) >= -0.05);
-      current = applyAction(current, { type: "camp", cutIds: eligible ? plan : campCutPlan(current, false) });
+      const action = suggestAction(current);
+      if (!action) return current;
+      current = applyAction(current, action);
       continue;
     }
     if (until === "playoffs" && current.phase === "playoffs") return current;
