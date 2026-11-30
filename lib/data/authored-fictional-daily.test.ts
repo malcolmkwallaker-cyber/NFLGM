@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
 import { challengeForDate, challengeIdForDate } from "@/lib/engine/daily";
 
-const AUTHORED_IDS = Array.from({ length: 10 }, (_, index) => `fictional-${String(index + 39).padStart(3, "0")}`);
+const AUTHORED_IDS = Array.from({ length: 20 }, (_, index) => `fictional-${String(index + 39).padStart(3, "0")}`);
 
 describe("reviewed future Daily content", () => {
   it("keeps the authored batch on unserved December dates without moving IDs", () => {
@@ -10,7 +10,7 @@ describe("reviewed future Daily content", () => {
     AUTHORED_IDS.forEach((id, index) => {
       expect(challengeIdForDate(new Date(`2026-12-${String(index + 1).padStart(2, "0")}T12:00:00Z`))).toBe(id);
     });
-    expect(challengeIdForDate(new Date("2026-12-11T00:00:00Z"))).toBe("fictional-049");
+    expect(challengeIdForDate(new Date("2026-12-21T00:00:00Z"))).toBe("fictional-059");
   });
 
   it("uses scenario-specific options and deterministic football consequences", () => {
@@ -27,6 +27,7 @@ describe("reviewed future Daily content", () => {
       expect(new Set(board.options.map((option) => option.simulation!.opponent)).size).toBe(1);
       expect(new Set(board.options.map((option) => `${option.simulation!.gameResult}|${option.simulation!.summary}`)).size).toBe(4);
       expect(board.options.every((option) => option.simulation!.summary.length >= 70)).toBe(true);
+      expect(board.options.every((option) => Number.isFinite(option.simulation!.capDeltaMillions) && Number.isFinite(option.simulation!.capAfterMillions))).toBe(true);
       expect(board.whatHappened).toMatch(/Deterministic simulation/i);
     }
   });
