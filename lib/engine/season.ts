@@ -14,6 +14,7 @@ import { formatContractYears, formatMoney, formatPlayoffRound } from "@/lib/form
 import { gmSubject, normalizeGmName } from "@/lib/gm-name";
 import type {
   Action,
+  BuyTradeProposal,
   Choice,
   Conf,
   Decision,
@@ -297,6 +298,7 @@ export function createSeason(input: {
     tradeOffers: [],
     shop: null,
     shopUsed: false,
+    buyProposal: null,
     prospects: [],
     draftPicks: [],
     draftCursor: 0,
@@ -443,6 +445,13 @@ export function applyAction(state: SeasonState, action: Action): SeasonState {
       return doShop(next, action.playerId);
     case "shop-resolve":
       return doShopResolve(next, action.accept);
+    case "buy-quote":
+      return doBuyQuote(next, action.playerId, action.offerRound);
+    case "buy-cancel":
+      next.buyProposal = null;
+      return next;
+    case "buy-complete":
+      return doCompleteBuyTrade(next, action.signature);
     case "trade-done":
       return beginDraft(next);
     case "draft":
@@ -1412,19 +1421,7 @@ export function pickTradeValue(round: number): number {
   return ({ 1: 82, 2: 48, 3: 29, 4: 18, 5: 11, 6: 7, 7: 4 } as Record<number, number>)[round] ?? 0;
 }
 
-export type BuyTradeQuote = {
-  targetTeamId: string;
-  targetPlayerId: string;
-  targetName: string;
-  offerRound: number;
-  offerYear: number;
-  pickValue: number;
-  playerValue: number;
-  capRoomChange: number;
-  projectedCapRoom: number;
-  accepted: boolean;
-  reason: string;
-};
+export type BuyTradeQuote = BuyTradeProposal;
 
 export function buyTradeTargets(state: SeasonState): Player[] {
   return Object.entries(state.teams)
@@ -1432,6 +1429,16 @@ export function buyTradeTargets(state: SeasonState): Player[] {
     .flatMap(([, team]) => team.roster)
     .filter((player) => player.pos !== "K" && player.years > 0 && player.ovr >= 70 && player.ovr <= 88)
     .sort((a, b) => playerTradeValue(a) - playerTradeValue(b) || b.ovr - a.ovr || a.id.localeCompare(b.id));
+}
+
+export function buyTradeTargetTeam(state: SeasonState, targetPlayerId: string): string | null {
+  return Object.entries(state.teams)
+    .filter(([teamId]) => teamId !== state.teamId)
+    .find(([, team]) => team.roster.some((player) => player.id === targetPlayerId))?.[0] ?? null;
+}
+
+export function rosterNeedPositions(state: SeasonState): Pos[] {
+  return [...needs(yourRoster(state))].sort();
 }
 
 export function buyTradeQuote(state: SeasonState, targetPlayerId: string, offerRound: number): BuyTradeQuote {
@@ -1458,10 +1465,27 @@ export function buyTradeQuote(state: SeasonState, targetPlayerId: string, offerR
       : !enoughValue
         ? "The other club wants a stronger draft asset."
         : "The other club accepts the draft compensation; the roster will change only if you complete the trade.";
-  return {
+  const unsigned = {
     targetTeamId: targetTeam[0], targetPlayerId, targetName: target.name, offerRound, offerYear,
     pickValue, playerValue, capRoomChange, projectedCapRoom, accepted, reason,
   };
+  return { ...unsigned, signature: JSON.stringify(unsigned) };
+}
+
+export function buyTradeProposalStatus(state: SeasonState): { quote: BuyTradeQuote; stale: boolean } | null {
+  const saved = state.buyProposal;
+  if (!saved) return null;
+  try {
+    const quote = buyTradeQuote(state, saved.targetPlayerId, saved.offerRound);
+    return { quote, stale: quote.signature !== saved.signature };
+  } catch {
+    return { quote: saved, stale: true };
+  }
+}
+
+function doBuyQuote(state: SeasonState, targetPlayerId: string, offerRound: number): SeasonState {
+  state.buyProposal = buyTradeQuote(state, targetPlayerId, offerRound);
+  return state;
 }
 
 export function completeAcceptedBuyTrade(state: SeasonState, quote: BuyTradeQuote): SeasonState {
@@ -1478,6 +1502,19 @@ export function completeAcceptedBuyTrade(state: SeasonState, quote: BuyTradeQuot
   next.sentPicks.push({ round: current.offerRound, year: current.offerYear, toTeamId: current.targetTeamId });
   pushDecision(next, "Trade", `Acquired ${target.name}`, `Acquired ${target.name} from ${teamById(current.targetTeamId, next.directory).city} for the ${current.offerYear} round-${current.offerRound} pick.`, 0);
   return next;
+}
+
+function doCompleteBuyTrade(state: SeasonState, signature: string): SeasonState {
+  if (!state.buyProposal) throw new Error("Request a fresh buy-side quote first");
+  const status = buyTradeProposalStatus(state);
+  if (!status || status.stale || signature !== state.buyProposal.signature || signature !== status.quote.signature) {
+    state.buyProposal = status?.quote ?? null;
+    throw new Error("Those terms changed. Review a fresh quote before completing the trade");
+  }
+  if (!status.quote.accepted) throw new Error(status.quote.reason);
+  const completed = completeAcceptedBuyTrade(state, status.quote);
+  completed.buyProposal = null;
+  return completed;
 }
 
 function pickRoundClosestToValue(value: number): number {
@@ -1594,6 +1631,7 @@ function doShopResolve(state: SeasonState, accept: boolean): SeasonState {
 function beginDraft(state: SeasonState): SeasonState {
   if (state.phase !== "trade") throw new Error("Draft is not open");
   state.phase = "draft";
+  state.buyProposal = null;
   state.prospects = makeProspects(state);
   state.draftPicks = makeDraftOrder(state);
   state.extraPicks = state.extraPicks.filter((pick) => pick.year > state.year || (pick.year === state.year && pick.round >= 4));
@@ -3612,6 +3650,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
   next.tradeOffers = [];
   next.shop = null;
   next.shopUsed = false;
+  next.buyProposal = null;
   next.sentPicks = (next.sentPicks ?? []).filter((pick) => pick.year >= next.year);
   next.prospects = [];
   next.draftPicks = [];

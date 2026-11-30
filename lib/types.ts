@@ -183,6 +183,21 @@ export interface TradeOffer {
   fair: "fleece" | "fair" | "bargain";
 }
 
+export interface BuyTradeProposal {
+  targetTeamId: string;
+  targetPlayerId: string;
+  targetName: string;
+  offerRound: number;
+  offerYear: number;
+  pickValue: number;
+  playerValue: number;
+  capRoomChange: number;
+  projectedCapRoom: number;
+  accepted: boolean;
+  reason: string;
+  signature: string;
+}
+
 export interface Prospect {
   id: string;
   name: string;
@@ -285,6 +300,7 @@ export interface SeasonState {
   recentTradeTeams?: string[];
   shop: TradeOffer | null;
   shopUsed: boolean;
+  buyProposal?: BuyTradeProposal | null;
   prospects: Prospect[];
   draftPicks: DraftPick[];
   draftCursor: number;
@@ -474,6 +490,9 @@ export type Action =
   | { type: "trade"; offerId: string; accept: boolean }
   | { type: "shop"; playerId: string }
   | { type: "shop-resolve"; accept: boolean }
+  | { type: "buy-quote"; playerId: string; offerRound: number }
+  | { type: "buy-cancel" }
+  | { type: "buy-complete"; signature: string }
   | { type: "trade-done" }
   | { type: "draft"; prospectId: string; capConfirmation?: { overall: number; overage: number } }
   | { type: "draft-trade"; accept: boolean }
