@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -338,23 +338,7 @@ export function Desk() {
 
       {season.phase === "regular" ? <Headlines season={season} /> : null}
 
-      {season.phase === "regular" && season.week > 1 ? (
-        <div className="space-y-2">
-          {season.shop || season.activeDecision ? (
-            <p role="status" className="text-sm text-amber-100">
-              {season.shop ? "Review the trade offer before fast-forwarding." : "Resolve the desk decision before fast-forwarding."}
-            </p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={Boolean(season.shop || season.activeDecision)} onClick={() => dispatch({ type: "sim", until: "playoffs" })}>
-              Sim to the playoffs
-            </Button>
-            <Button variant="ghost" disabled={Boolean(season.shop || season.activeDecision)} onClick={() => dispatch({ type: "sim", until: "recap" })}>
-              Finish the year
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      {season.phase === "regular" && season.week > 1 ? <CoachPlanControls season={season} /> : null}
       {season.phase === "playoffs" ? (
         <Button variant="ghost" onClick={() => dispatch({ type: "sim", until: "recap" })}>
           Finish the postseason
@@ -399,6 +383,55 @@ export function Desk() {
         )}
       </details>
     </div>
+  );
+}
+
+function CoachPlanControls({ season }: { season: SeasonState }) {
+  const { dispatch } = useGame();
+  const preview = coachPlanPreview(season);
+  const receipt = coachPlanReceipt(season);
+  const canRun = preview.games > 0 || preview.choices > 0;
+  const destination = preview.stopReason === "playoffs" ? "the playoffs" : preview.stopLabel;
+  return (
+    <section className="rounded-xl border border-white/10 bg-card p-4" aria-label="Coach plan fast-forward">
+      <p className="text-xs uppercase tracking-[0.16em] text-primary">Fast-forward</p>
+      <h2 className="mt-1 font-display text-2xl tracking-wide">Weekly choices stay yours by default</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        The balanced unit plan can resolve only routine practice and matchup focus. It always stops before injuries, roster moves, owner meetings, extensions, rest calls, the trade deadline, trade offers, or the playoffs.
+      </p>
+      {receipt ? (
+        <p role="status" data-testid="coach-plan-receipt" className="mt-3 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm">
+          Coach-plan receipt: {receipt.choices} routine choice{receipt.choices === 1 ? "" : "s"} and {receipt.games} game{receipt.games === 1 ? "" : "s"} from Week {receipt.startWeek} through Week {receipt.endWeek}; stopped before {receipt.stopLabel}.
+        </p>
+      ) : null}
+      <p className="mt-3 text-sm" data-testid="coach-plan-preview">
+        Preview: {preview.choices} routine choice{preview.choices === 1 ? "" : "s"}, {preview.games} game{preview.games === 1 ? "" : "s"}, ending at Week {preview.endWeek} before {destination}.
+      </p>
+      {canRun ? (
+        <Dialog>
+          <DialogTrigger data-testid="coach-plan-review" render={<Button className="mt-3 !h-12 !px-4" variant="outline" />}>
+            Review balanced coach plan
+          </DialogTrigger>
+          <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" data-testid="coach-plan-dialog">
+            <DialogHeader>
+              <DialogTitle>Use the balanced unit plan?</DialogTitle>
+              <DialogDescription>
+                This will make exactly {preview.choices} routine choice{preview.choices === 1 ? "" : "s"} and play {preview.games} game{preview.games === 1 ? "" : "s"}, then stop before {destination}. Major calls remain manual.
+              </DialogDescription>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">
+              The coach gives the weaker unit the extra weekly work. The update is one atomic save: closing before confirmation keeps the current week; after it completes, this receipt survives reload.
+            </p>
+            <DialogFooter>
+              <DialogClose render={<Button variant="outline" />}>Keep deciding myself</DialogClose>
+              <Button data-testid="coach-plan-confirm" onClick={() => dispatch({ type: "coach-sim" })}>Auto-resolve routine choices</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : (
+        <p role="status" className="mt-3 text-sm text-amber-100">Coach plan is stopped here. Resolve {destination} yourself.</p>
+      )}
+    </section>
   );
 }
 
