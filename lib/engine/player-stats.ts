@@ -1,5 +1,5 @@
 import { clamp, hashSeed, makeRng } from "@/lib/engine/rng";
-import type { GameResult, Player, PlayerSeasonStats, SeasonState } from "@/lib/types";
+import type { GamePlayerLeaders, GameResult, Player, PlayerSeasonStats, SeasonState } from "@/lib/types";
 
 function empty(playerId: string): PlayerSeasonStats {
   return {
@@ -44,8 +44,8 @@ function splitTotal(total: number, players: Player[], weights: number[]): number
   return shares;
 }
 
-export function recordUserPlayerStats(state: SeasonState, result: GameResult, key: string): void {
-  if (result.home !== state.teamId && result.away !== state.teamId) return;
+export function recordUserPlayerStats(state: SeasonState, result: GameResult, key: string): GamePlayerLeaders | null {
+  if (result.home !== state.teamId && result.away !== state.teamId) return null;
   state.playerStats ??= {};
   state.statsTrackingStartedWeek ??= result.week || state.week;
   const rng = makeRng(hashSeed(state.seed, state.year, "player-stats", key, result.home, result.away));
@@ -53,6 +53,7 @@ export function recordUserPlayerStats(state: SeasonState, result: GameResult, ke
   const opponentScore = result.home === state.teamId ? result.awayScore : result.homeScore;
   const roster = state.teams[state.teamId]?.roster ?? [];
   const active = roster.filter((player) => !player.injured);
+  const before = new Map(active.map((player) => [player.id, { ...(state.playerStats?.[player.id] ?? empty(player.id)) }]));
   for (const player of active) line(state, player).games += 1;
 
   const quarterback = active.filter((player) => player.pos === "QB").sort((a, b) => b.ovr - a.ovr)[0];
@@ -129,6 +130,46 @@ export function recordUserPlayerStats(state: SeasonState, result: GameResult, ke
   } else if (quarterback) {
     line(state, quarterback).points += touchdowns + otherPoints;
   }
+
+  const deltas = active.map((player) => ({ player, stats: subtractStats(line(state, player), before.get(player.id) ?? empty(player.id)) }));
+  const passer = deltas.filter(({ stats }) => stats.passAttempts > 0).sort((a, b) => b.stats.passYards - a.stats.passYards)[0];
+  const rusher = deltas.filter(({ stats }) => stats.rushAttempts > 0).sort((a, b) => b.stats.rushYards - a.stats.rushYards || b.stats.rushAttempts - a.stats.rushAttempts)[0];
+  const receiver = deltas.filter(({ stats }) => stats.targets > 0).sort((a, b) => b.stats.receivingYards - a.stats.receivingYards || b.stats.receptions - a.stats.receptions)[0];
+  const defender = deltas
+    .filter(({ stats }) => stats.tackles + stats.sacks + stats.defensiveInterceptions > 0)
+    .sort((a, b) => defensiveValue(b.stats) - defensiveValue(a.stats) || b.stats.tackles - a.stats.tackles)[0];
+  return {
+    version: 1,
+    teamId: state.teamId,
+    teamTotals: {
+      points: score,
+      touchdowns,
+      fieldGoals,
+      otherPoints,
+      passYards,
+      rushYards,
+      tackles: deltas.reduce((total, row) => total + row.stats.tackles, 0),
+      sacks: deltas.reduce((total, row) => total + row.stats.sacks, 0),
+      defensiveInterceptions: deltas.reduce((total, row) => total + row.stats.defensiveInterceptions, 0),
+    },
+    ...(passer ? { passer: { playerId: passer.player.id, name: passer.player.name, pos: passer.player.pos, completions: passer.stats.completions, attempts: passer.stats.passAttempts, yards: passer.stats.passYards, touchdowns: passer.stats.passTouchdowns, interceptions: passer.stats.interceptionsThrown } } : {}),
+    ...(rusher ? { rusher: { playerId: rusher.player.id, name: rusher.player.name, pos: rusher.player.pos, attempts: rusher.stats.rushAttempts, yards: rusher.stats.rushYards, touchdowns: rusher.stats.rushTouchdowns } } : {}),
+    ...(receiver ? { receiver: { playerId: receiver.player.id, name: receiver.player.name, pos: receiver.player.pos, receptions: receiver.stats.receptions, targets: receiver.stats.targets, yards: receiver.stats.receivingYards, touchdowns: receiver.stats.receivingTouchdowns } } : {}),
+    ...(defender ? { defender: { playerId: defender.player.id, name: defender.player.name, pos: defender.player.pos, tackles: defender.stats.tackles, sacks: defender.stats.sacks, interceptions: defender.stats.defensiveInterceptions } } : {}),
+  };
+}
+
+function subtractStats(after: PlayerSeasonStats, before: PlayerSeasonStats): PlayerSeasonStats {
+  const next = empty(after.playerId);
+  for (const key of Object.keys(next) as Array<keyof PlayerSeasonStats>) {
+    if (key === "playerId") continue;
+    next[key] = after[key] - before[key];
+  }
+  return next;
+}
+
+function defensiveValue(stats: PlayerSeasonStats) {
+  return stats.tackles + stats.sacks * 4 + stats.defensiveInterceptions * 5;
 }
 
 export function playerStatsRows(state: SeasonState) {

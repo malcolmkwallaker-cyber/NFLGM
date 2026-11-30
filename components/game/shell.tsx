@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { cn } from "cn";
 import { Volume2, VolumeX } from "lucide-react";
 import { AnalyticsListener } from "@/components/analytics-listener";
@@ -57,24 +58,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ? "/career"
           : "/season"
     : path;
+  const headerCollapsed = useCollapsedHeader();
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b1018]/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 sm:py-3">
+      <header data-testid="site-header" data-collapsed={headerCollapsed ? "true" : "false"} className="sticky top-0 z-30 border-b border-white/10 bg-[#0b1018]/95 backdrop-blur motion-safe:transition-[height,background-color] motion-safe:duration-200">
+        <div className={cn("mx-auto flex w-full max-w-5xl items-center gap-2 px-3 motion-safe:transition-[padding] motion-safe:duration-200 sm:gap-3 sm:px-4", headerCollapsed ? "py-1.5" : "py-3")}>
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2" aria-label="Run The Roster home">
             <Image
               src="/brand/run-the-roster-football-logo-header.png"
               alt=""
               width={360}
               height={240}
-              className="h-8 w-auto shrink-0 object-contain sm:h-12"
+              className={cn("w-auto shrink-0 object-contain motion-safe:transition-[height] motion-safe:duration-200", headerCollapsed ? "h-7" : "h-10 sm:h-12")}
               priority
               unoptimized
             />
-            <span className="hidden min-w-0 sm:block">
-              <span className="block font-display text-lg leading-none tracking-wide text-primary sm:text-xl">RUN THE ROSTER</span>
-              <span className="mt-1 hidden text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:block">Front office, one decision at a time</span>
+            <span className="min-w-0">
+              <span className={cn("block font-display leading-none tracking-wide text-primary", headerCollapsed ? "text-base sm:text-lg" : "text-lg sm:text-xl")}>RUN THE ROSTER</span>
+              <span className={cn("mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground", headerCollapsed ? "hidden" : "hidden sm:block")}>Front office, one decision at a time</span>
             </span>
           </Link>
           <nav aria-label="Main navigation" className="ml-auto hidden flex-wrap items-center justify-end gap-1 md:flex">
@@ -97,7 +99,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           >
             {soundEnabled ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
           </Button>
-          <p className="ml-auto hidden shrink-0 text-[10px] uppercase tracking-[0.16em] text-primary sm:block md:ml-2">Free to play</p>
+          <p className="ml-auto hidden shrink-0 text-[10px] uppercase tracking-[0.16em] text-primary min-[380px]:block md:ml-2">Free to play</p>
         </div>
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-5 md:max-w-5xl md:pb-12">{children}</main>
@@ -176,4 +178,15 @@ function DesktopMenu({ label, links, path }: { label: string; links: readonly { 
       </div>
     </details>
   );
+}
+
+function useCollapsedHeader() {
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const update = () => setCollapsed((current) => current ? window.scrollY >= 24 : window.scrollY > 64);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  return collapsed;
 }

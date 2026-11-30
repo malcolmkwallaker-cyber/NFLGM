@@ -2,6 +2,7 @@ import rosterFile from "@/lib/data/rosters.json";
 import { TEAMS, teamById, teamLabel } from "@/lib/data/teams";
 import { historicalById } from "@/lib/data/historical";
 import { staffMarket } from "@/lib/data/staff";
+import { FICTIONAL_FIRST_NAMES, FICTIONAL_LAST_NAMES } from "@/lib/data/fictional-names";
 import { capHealth, capSpace, committedPayroll, financialLimitLabel, marketAsk, offerYears, payroll, salaryScale } from "@/lib/engine/cap";
 import { makeHeadlines, resultHeadlines } from "@/lib/engine/headlines";
 import { recordUserPlayerStats } from "@/lib/engine/player-stats";
@@ -17,6 +18,7 @@ import type {
   Conf,
   Decision,
   DraftPick,
+  GameResult,
   Identity,
   Player,
   PlayoffRound,
@@ -57,8 +59,8 @@ const OWNERS = [
 
 const PRIORITIES = ["win", "youth", "stars", "fiscal", "culture"] as const;
 
-const FIRSTS = ["Malik", "Jaxson", "Braylon", "Keon", "Andre", "Nico", "Darius", "Cole", "Hunter", "Roman", "Leo", "Quinn", "Micah", "Ty", "Beau", "Jonah", "Caleb", "Eli", "Nasir", "Grant", "Miles", "Omar", "Felix", "Shane", "Troy"];
-const LASTS = ["Harlow", "Okoye", "Delgado", "Frost", "Nguyen", "Keller", "Brooks", "Santana", "Whitaker", "Duval", "Mercer", "Abbott", "Lang", "Pereira", "Holt", "Singh", "Barker", "Ellison", "Cho", "Ibarra", "Paxton", "Reeves", "Dalton", "Shore", "McKay"];
+const FIRSTS = FICTIONAL_FIRST_NAMES;
+const LASTS = FICTIONAL_LAST_NAMES;
 const COLLEGES = ["Georgia", "Ohio State", "Alabama", "Michigan", "Oregon", "Texas", "Penn State", "LSU", "Notre Dame", "Clemson", "USC", "Florida", "Iowa", "Utah", "Washington"];
 const POS_CYCLE: Pos[] = ["QB", "EDGE", "WR", "OL", "CB", "DL", "RB", "LB", "TE", "S", "WR", "OL", "CB", "EDGE"];
 
@@ -2554,9 +2556,10 @@ function doPlayWeek(state: SeasonState): SeasonState {
   } | null = null;
   for (const game of games) {
     const played = simulateMatch(state, game.home, game.away, `w${state.week}`);
-    const result = { week: state.week, round: "regular", ...played };
+    const result: GameResult = { week: state.week, round: "regular", ...played };
+    const playerLeaders = recordUserPlayerStats(state, result, `regular-${state.week}`);
+    if (playerLeaders) result.playerLeaders = playerLeaders;
     state.results.push(result);
-    recordUserPlayerStats(state, result, `regular-${state.week}`);
     applyScore(state, played.home, played.away, played.homeScore, played.awayScore);
     if (game.home === state.teamId || game.away === state.teamId) {
       const won = game.home === state.teamId ? played.homeScore > played.awayScore : played.awayScore > played.homeScore;
@@ -2822,9 +2825,10 @@ function doPlayoff(state: SeasonState): SeasonState {
   for (const game of playoff.pending) {
     const before = { ...state.meters };
     const played = simulateMatch(state, game.home, game.away, game.id);
-    const result = { week: 0, round: game.round, ...played };
+    const result: GameResult = { week: 0, round: game.round, ...played };
+    const playerLeaders = recordUserPlayerStats(state, result, game.id);
+    if (playerLeaders) result.playerLeaders = playerLeaders;
     state.results.push(result);
-    recordUserPlayerStats(state, result, game.id);
     const winner = played.homeScore > played.awayScore ? played.home : played.away;
     const loser = winner === played.home ? played.away : played.home;
     if (state.teamId === winner) bump(state, 6, 5, 2);
@@ -2926,9 +2930,10 @@ function simRemainingBracket(state: SeasonState) {
     for (const game of state.playoff.pending) {
       if (state.results.some((r) => r.round === game.round && r.home === game.home && r.away === game.away)) continue;
       const played = simulateMatch(state, game.home, game.away, game.id);
-      const result = { week: 0, round: game.round, ...played };
+      const result: GameResult = { week: 0, round: game.round, ...played };
+      const playerLeaders = recordUserPlayerStats(state, result, game.id);
+      if (playerLeaders) result.playerLeaders = playerLeaders;
       state.results.push(result);
-      recordUserPlayerStats(state, result, game.id);
     }
     const before = state.playoff.round;
     advanceBracket(state);
