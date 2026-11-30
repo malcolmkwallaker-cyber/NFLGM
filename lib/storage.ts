@@ -1,5 +1,5 @@
 import type { Profile } from "@/lib/types";
-import { ensureMinimumRoster, restoreWeeklyDecision } from "@/lib/engine/season";
+import { ensureMinimumRoster, ensureProspectDetails, restoreWeeklyDecision } from "@/lib/engine/season";
 import { recordCompletedSeason } from "@/lib/engine/career";
 import { normalizeGmName } from "@/lib/gm-name";
 import { recordedCorrectStreaks } from "@/lib/engine/daily";
@@ -76,6 +76,7 @@ export function migrateProfile(profile: Profile): Profile {
       locker: season.meters.locker,
       label: "History begins from this saved value",
     }];
+    ensureProspectDetails(season);
     season.restructuredIds ??= [];
     season.franchiseTagUsed ??= false;
     season.faPool ??= [];

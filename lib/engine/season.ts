@@ -1440,6 +1440,34 @@ function beginDraft(state: SeasonState): SeasonState {
   return state;
 }
 
+export function prospectCardDetails(prospect: Prospect): { measurable: string; strength: string } {
+  const rng = makeRng(hashSeed("prospect-card-v1", prospect.id, prospect.pos));
+  const measurable = prospect.measurable ?? (() => {
+    if (prospect.pos === "QB") return `Throw velocity ${(54 + rng.float(0, 7)).toFixed(1)} mph`;
+    if (["OL", "DL"].includes(prospect.pos)) return `Bench ${24 + rng.int(14)} reps`;
+    if (prospect.pos === "K") return `Workout range ${52 + rng.int(10)} yd`;
+    return `40-yard dash ${(4.36 + rng.float(0, prospect.pos === "TE" || prospect.pos === "LB" || prospect.pos === "EDGE" ? 0.55 : 0.34)).toFixed(2)} sec`;
+  })();
+  const strengths: Record<Pos, string[]> = {
+    QB: ["Pocket timing", "Play-action touch", "Movement throws"],
+    RB: ["Contact balance", "Pass protection", "One-cut burst"],
+    WR: ["Release package", "Ball tracking", "Separation underneath"],
+    TE: ["Inline blocking", "Seam routes", "Catch radius"],
+    OL: ["Anchor strength", "Second-level angles", "Hand placement"],
+    DL: ["First-step power", "Run leverage", "Interior counters"],
+    EDGE: ["Cornering burst", "Long-arm rush", "Backside pursuit"],
+    LB: ["Zone awareness", "Open-field tackling", "Pressure timing"],
+    CB: ["Press footwork", "Recovery speed", "Route recognition"],
+    S: ["Range over the top", "Box tackling", "Pattern matching"],
+    K: ["Kickoff hang time", "Hash consistency", "Late-game routine"],
+  };
+  return { measurable, strength: prospect.strength ?? rng.pick(strengths[prospect.pos]) };
+}
+
+export function ensureProspectDetails(state: SeasonState): void {
+  state.prospects = state.prospects.map((prospect) => ({ ...prospect, ...prospectCardDetails(prospect) }));
+}
+
 function makeProspects(state: SeasonState): Prospect[] {
   const rng = makeRng(hashSeed(state.seed, "draft", state.year));
   const scout = state.staff.scout;
@@ -1483,6 +1511,7 @@ function makeProspects(state: SeasonState): Prospect[] {
       trueOvr,
       perceived,
       blurb: `${pos} from ${COLLEGES[0]}. Scout card ${perceived}.`,
+      ...prospectCardDetails({ id: `p-${state.year}-${i}-${name.replace(/\s/g, "")}`, name, pos, age: 0, college: "", trueOvr: 0, perceived, blurb: "" }),
     });
   }
   prospects.forEach((p) => {
@@ -1546,6 +1575,17 @@ function needs(roster: Player[]): Set<Pos> {
   const out = new Set<Pos>();
   rosterNeeds(roster).forEach(({ pos }) => out.add(pos));
   return out;
+}
+
+export function prospectRosterFit(state: SeasonState, prospect: Prospect): { label: string; detail: string } {
+  const roster = yourRoster(state);
+  const count = roster.filter((player) => player.pos === prospect.pos).length;
+  const need = needs(roster).has(prospect.pos);
+  const coach = ["QB", "RB", "WR", "TE", "OL"].includes(prospect.pos) ? state.staff.oc : state.staff.dc;
+  const scheme = coach?.scheme;
+  if (need) return { label: "Priority need", detail: `${count} ${prospect.pos} on the current roster` };
+  if (scheme) return { label: "Scheme competition", detail: `${scheme} staff · ${count} ${prospect.pos} already rostered` };
+  return { label: "Depth competition", detail: `${count} ${prospect.pos} already rostered` };
 }
 
 function cpuSelect(state: SeasonState, teamId: string): Prospect {

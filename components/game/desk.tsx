@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -1028,6 +1028,7 @@ function Draft({ season }: { season: SeasonState }) {
     .filter((prospect) => position === "ALL" || prospect.pos === position)
     .sort((a, b) => draftSort === "position" ? a.pos.localeCompare(b.pos) || b.perceived - a.perceived : b.perceived - a.perceived)
     .slice(0, 8);
+  const picked = season.draftPicks.filter((made) => made.prospectName && made.overall < (pick?.overall ?? Number.POSITIVE_INFINITY)).slice(-8);
 
   if (!pick) {
     const overage = draftFinishOverage(season);
@@ -1076,6 +1077,20 @@ function Draft({ season }: { season: SeasonState }) {
         <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-muted-foreground">
           This compact historical simulation has {season.directory.length} teams. Overall pick numbers use that modeled league, not the original season&apos;s full league size or verified draft order.
         </p>
+      ) : null}
+      {picked.length ? (
+        <section className="rounded-xl border border-white/10 bg-black/20 p-3" aria-label="Draft picks so far" data-testid="draft-history">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="font-medium">Draft so far</h3>
+            <span className="text-xs text-muted-foreground">Scout grades only</span>
+          </div>
+          <ol className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+            {picked.map((made) => {
+              const prospect = season.prospects.find((item) => item.id === made.prospectId);
+              return <li key={`${made.overall}-${made.teamId}-${made.prospectId}`}><span className="text-muted-foreground">#{made.overall} {teamById(made.teamId, season.directory).abbr}</span> · {made.prospectName}{prospect ? ` · ${prospect.pos} · ${prospect.perceived}` : ""}</li>;
+            })}
+          </ol>
+        </section>
       ) : null}
       <div className="flex flex-wrap gap-2 text-sm">
         <label>
@@ -1135,7 +1150,10 @@ function Draft({ season }: { season: SeasonState }) {
         </DialogContent>
       </Dialog>
       <div className="grid gap-2">
-        {board.map((prospect) => (
+        {board.map((prospect) => {
+          const details = prospectCardDetails(prospect);
+          const fit = prospectRosterFit(season, prospect);
+          return (
           <button
             key={prospect.id}
             type="button"
@@ -1154,8 +1172,11 @@ function Draft({ season }: { season: SeasonState }) {
             <span className="mt-1 block text-xs text-muted-foreground">
               {prospect.college} · age {prospect.age} · scout grade
             </span>
+            <span className="mt-2 block text-sm">{details.measurable} · Strength: {details.strength}</span>
+            <span className="mt-1 block text-xs text-muted-foreground">Fit: <strong className="text-foreground">{fit.label}</strong> · {fit.detail}</span>
           </button>
-        ))}
+          );
+        })}
       </div>
       {projection.overage > 0 || !available.length ? (
         <Button variant="outline" disabled={Boolean(season.pendingDraftTrade)} onClick={() => dispatch({ type: "draft-pass" })}>Pass on this pick</Button>
