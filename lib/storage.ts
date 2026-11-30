@@ -2,6 +2,7 @@ import type { Profile } from "@/lib/types";
 import { ensureMinimumRoster, restoreWeeklyDecision } from "@/lib/engine/season";
 import { recordCompletedSeason } from "@/lib/engine/career";
 import { normalizeGmName } from "@/lib/gm-name";
+import { recordedCorrectStreaks } from "@/lib/engine/daily";
 
 export const STORAGE_KEY = "nfl-gm-career-v1";
 
@@ -12,11 +13,13 @@ export function freshProfile(name = "GM"): Profile {
     pro: false,
     email: "",
     settings: { experimentalNarrative: false, testerMode: false, soundEnabled: true, soundVolume: 0.45 },
-    daily: { streak: 0, bestStreak: 0, lastPlayed: null, freezeTokens: 0, frozenDates: [], completedCount: 0, results: [] },
+    daily: { streak: 0, bestStreak: 0, correctStreak: 0, bestCorrectStreak: 0, lastPlayed: null, freezeTokens: 0, frozenDates: [], completedCount: 0, results: [] },
     active: null,
     season: null,
     career: null,
     leagues: [],
+    turnaroundBests: [],
+    progression: { achievements: [], classicCompletions: [] },
   };
 }
 
@@ -29,6 +32,8 @@ export function loadProfile(): Profile {
     if (parsed.version !== 1) return freshProfile();
     const daily = { ...freshProfile().daily, ...parsed.daily };
     if (!Object.prototype.hasOwnProperty.call(parsed.daily ?? {}, "completedCount")) delete daily.completedCount;
+    if (!Object.prototype.hasOwnProperty.call(parsed.daily ?? {}, "correctStreak")) delete daily.correctStreak;
+    if (!Object.prototype.hasOwnProperty.call(parsed.daily ?? {}, "bestCorrectStreak")) delete daily.bestCorrectStreak;
     return migrateProfile({ ...freshProfile(), ...parsed, daily });
   } catch {
     return freshProfile();
@@ -48,6 +53,11 @@ export function migrateProfile(profile: Profile): Profile {
   next.settings.soundVolume = Math.max(0, Math.min(1, Number(next.settings.soundVolume ?? 0.45)));
   next.daily.freezeTokens ??= 0;
   next.daily.frozenDates ??= [];
+  const recordedCorrect = recordedCorrectStreaks(next.daily.results);
+  next.daily.correctStreak ??= recordedCorrect.current;
+  next.daily.bestCorrectStreak ??= recordedCorrect.best;
+  next.turnaroundBests ??= [];
+  next.progression ??= { achievements: [], classicCompletions: [] };
   // Retained dates are a lower bound for legacy lifetime progress. Never infer
   // completions beyond the 180 rows we actually have and never backfill rewards.
   next.daily.completedCount ??= new Set(next.daily.results.map((row) => row.date)).size;
@@ -75,6 +85,12 @@ export function migrateProfile(profile: Profile): Profile {
 }
 
 export function saveProfile(profile: Profile) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+  if (typeof window === "undefined") return false;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    return true;
+  } catch {
+    // The in-memory session remains playable when storage is unavailable.
+    return false;
+  }
 }

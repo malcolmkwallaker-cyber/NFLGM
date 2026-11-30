@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
 import {
   applyDailyChoice,
+  archiveBoardsBefore,
   challengeForDate,
   challengeIdForDate,
+  nextDailyReset,
   optionById,
+  recordedCorrectStreaks,
   utcDay,
 } from "@/lib/engine/daily";
 import { dailyShareText, resultFromShare } from "@/lib/share";
@@ -18,6 +21,13 @@ function at(day: string, time = "12:00:00.000Z") {
 function choiceFor(day: string) {
   const { challenge } = challengeForDate(at(day));
   return { day, currentDay: day, challengeId: challenge.id, optionId: challenge.options[0].id };
+}
+
+function gradedChoice(day: string, grade: "green" | "red") {
+  const { challenge } = challengeForDate(at(day));
+  const option = challenge.options.find((item) => item.grade === grade);
+  if (!option) throw new Error(`No ${grade} option for ${day}`);
+  return { day, currentDay: day, challengeId: challenge.id, optionId: option.id };
 }
 
 function retainedResults(count: number, endDay: string): DailyResult[] {
@@ -171,5 +181,71 @@ describe("Daily completion retention and freezes", () => {
     expect(combined.profile.daily.freezeTokens).toBe(1);
     expect(combined.profile.daily.frozenDates).toContain("2036-02-02");
     expect(combined.profile.daily.streak).toBe(7);
+  });
+});
+
+describe("Daily retention semantics and archive", () => {
+  it("migrates correct streaks only from contiguous recorded green results", () => {
+    const results: DailyResult[] = [
+      { date: "2026-11-20", puzzle: 1, challengeId: "walker-1989", optionId: "trade", grade: "green", percentile: 98, echo: "Recorded" },
+      { date: "2026-11-21", puzzle: 2, challengeId: "walker-1989", optionId: "trade", grade: "green", percentile: 98, echo: "Recorded" },
+      { date: "2026-11-23", puzzle: 4, challengeId: "walker-1989", optionId: "trade", grade: "green", percentile: 98, echo: "Recorded" },
+    ];
+    expect(recordedCorrectStreaks(results)).toEqual({ current: 1, best: 2 });
+    const legacy = freshProfile();
+    legacy.daily.results = results;
+    legacy.daily.lastPlayed = "2026-11-23";
+    delete legacy.daily.correctStreak;
+    delete legacy.daily.bestCorrectStreak;
+    const migrated = migrateProfile(legacy);
+    expect(migrated.daily.correctStreak).toBe(1);
+    expect(migrated.daily.bestCorrectStreak).toBe(2);
+  });
+
+  it("separates play streak from correct streak and never lets a freeze invent correctness", () => {
+    let profile = freshProfile();
+    const first = applyDailyChoice(profile, gradedChoice("2036-04-01", "green"));
+    expect(first.status).toBe("accepted");
+    if (first.status !== "accepted") return;
+    profile = first.profile;
+    expect(profile.daily.streak).toBe(1);
+    expect(profile.daily.correctStreak).toBe(1);
+
+    const second = applyDailyChoice(profile, gradedChoice("2036-04-02", "green"));
+    expect(second.status).toBe("accepted");
+    if (second.status !== "accepted") return;
+    profile = second.profile;
+    expect(profile.daily.streak).toBe(2);
+    expect(profile.daily.correctStreak).toBe(2);
+
+    profile.daily.freezeTokens = 1;
+    const afterMiss = applyDailyChoice(profile, gradedChoice("2036-04-04", "green"));
+    expect(afterMiss.status).toBe("accepted");
+    if (afterMiss.status !== "accepted") return;
+    expect(afterMiss.profile.daily.streak).toBe(3);
+    expect(afterMiss.profile.daily.correctStreak).toBe(1);
+    expect(afterMiss.profile.daily.frozenDates).toContain("2036-04-03");
+
+    const incorrect = applyDailyChoice(afterMiss.profile, gradedChoice("2036-04-05", "red"));
+    expect(incorrect.status).toBe("accepted");
+    if (incorrect.status !== "accepted") return;
+    expect(incorrect.profile.daily.streak).toBe(4);
+    expect(incorrect.profile.daily.correctStreak).toBe(0);
+    expect(incorrect.profile.daily.bestCorrectStreak).toBe(2);
+  });
+
+  it("lists only passed canonical boards and keeps the pinned boundary", () => {
+    const boards = archiveBoardsBefore("2026-10-25");
+    expect(boards[0]).toEqual({ day: "2026-10-24", puzzle: expect.any(Number), challengeId: "fictional-001" });
+    expect(boards[1]).toEqual({ day: "2026-10-23", puzzle: expect.any(Number), challengeId: "elway-1983" });
+    expect(boards.some((board) => board.day >= "2026-10-25")).toBe(false);
+  });
+
+  it("counts down to canonical UTC midnight without changing the board day", () => {
+    const before = nextDailyReset(new Date("2026-11-30T23:59:30Z"));
+    expect(before.at.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+    expect(before.remainingMs).toBe(30_000);
+    const after = nextDailyReset(new Date("2026-12-01T00:00:01Z"));
+    expect(after.at.toISOString()).toBe("2026-12-02T00:00:00.000Z");
   });
 });

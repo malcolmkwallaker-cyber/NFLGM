@@ -104,6 +104,37 @@ export function yesterday(date: string): string {
   return dt.toISOString().slice(0, 10);
 }
 
+export function recordedCorrectStreaks(results: DailyResult[]): { current: number; best: number } {
+  const recorded = [...results]
+    .filter((row, index, rows) => rows.findIndex((candidate) => candidate.date === row.date) === index)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  let current = 0;
+  let best = 0;
+  let previousDate: string | null = null;
+  for (const result of recorded) {
+    const contiguous = previousDate !== null && yesterday(result.date) === previousDate;
+    current = result.grade === "green" ? (contiguous ? current + 1 : 1) : 0;
+    best = Math.max(best, current);
+    previousDate = result.date;
+  }
+  return { current, best };
+}
+
+export function archiveBoardsBefore(today: string): Array<{ day: string; puzzle: number; challengeId: string }> {
+  const end = new Date(`${today}T00:00:00Z`);
+  const boards: Array<{ day: string; puzzle: number; challengeId: string }> = [];
+  for (let time = DAILY_EPOCH; time < end.getTime(); time += 86400000) {
+    const date = new Date(time);
+    boards.push({ day: utcDay(date), puzzle: puzzleNumber(date), challengeId: challengeIdForDate(date) });
+  }
+  return boards.reverse();
+}
+
+export function nextDailyReset(now: Date): { at: Date; remainingMs: number } {
+  const at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  return { at, remainingMs: Math.max(0, at.getTime() - now.getTime()) };
+}
+
 export function nextStreak(lastPlayed: string | null, streak: number, today: string): number {
   if (lastPlayed === today) return streak;
   if (lastPlayed === yesterday(today)) return streak + 1;
@@ -171,6 +202,12 @@ export function applyDailyChoice(profile: Profile, input: {
     echo: option.echo,
     outcomeSnapshot: option.simulation ? structuredClone(option.simulation) : undefined,
   };
+  const retainedCorrect = recordedCorrectStreaks(profile.daily.results);
+  const priorCorrect = profile.daily.correctStreak ?? retainedCorrect.current;
+  const priorBestCorrect = profile.daily.bestCorrectStreak ?? retainedCorrect.best;
+  const correctStreak = option.grade === "green"
+    ? (profile.daily.lastPlayed === yesterday(input.day) ? priorCorrect + 1 : 1)
+    : 0;
   return {
     status: "accepted",
     result,
@@ -180,6 +217,8 @@ export function applyDailyChoice(profile: Profile, input: {
         ...profile.daily,
         streak: progress.streak,
         bestStreak: Math.max(profile.daily.bestStreak, progress.streak),
+        correctStreak,
+        bestCorrectStreak: Math.max(priorBestCorrect, correctStreak),
         lastPlayed: input.day,
         freezeTokens: progress.freezeTokens,
         frozenDates: progress.frozenDates,

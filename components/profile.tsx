@@ -13,6 +13,8 @@ import {
 } from "@/lib/engine/historic-turnaround";
 import { activateSaveSlot, startSaveWarning, type SaveSlot } from "@/lib/save-slots";
 import { milestoneEvents } from "@/lib/analytics/milestones";
+import { recordLocalTurnaroundBest } from "@/lib/leaderboard";
+import { recordCompletedProgression } from "@/lib/progression";
 import { trackFirstAction, trackGameStart, trackNamed } from "@/lib/analytics/track";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,6 +28,7 @@ type GameContextValue = {
   notice: (message: string) => void;
   confirmAction: (message: string, action: () => void, options?: { title?: string; confirmLabel?: string }) => void;
   update: (recipe: (profile: Profile) => Profile) => void;
+  replaceProfile: (profile: Profile) => boolean;
   setPro: (on: boolean) => void;
   dispatch: (action: Action) => void;
   startSeason: (teamId: string, historicalId?: string, warningAccepted?: boolean) => void;
@@ -71,6 +74,13 @@ function commitProfile(next: Profile) {
   listeners.forEach((listener) => listener());
 }
 
+function commitImportedProfile(next: Profile): boolean {
+  if (!saveProfile(next)) return false;
+  currentProfile = next;
+  listeners.forEach((listener) => listener());
+  return true;
+}
+
 function clientReady() {
   return true;
 }
@@ -114,6 +124,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const update = useCallback((recipe: (profile: Profile) => Profile) => {
     commitProfile(recipe(currentProfile));
   }, []);
+  const replaceProfile = useCallback((next: Profile) => commitImportedProfile(next), []);
 
   const notice = useCallback((message: string) => setError(message), []);
   const confirmAction = useCallback((message: string, action: () => void, options?: { title?: string; confirmLabel?: string }) => {
@@ -138,7 +149,9 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     try {
       const nextSeason = applyAction(season, action);
       const milestones = milestoneEvents({ beforePhase, afterPhase: nextSeason.phase, action, decisionId });
-      commitProfile(writeSeason(currentProfile, nextSeason));
+      const written = writeSeason(currentProfile, nextSeason);
+      const progressed = recordCompletedProgression(written, season, nextSeason);
+      commitProfile(recordLocalTurnaroundBest(progressed, nextSeason));
       for (const name of milestones) trackNamed(name);
       trackFirstAction();
     } catch (err) {
@@ -194,7 +207,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
   const startTurnaround = useCallback(
     (scenario: HistoricTurnaroundScenario, seed: number, day: string) => {
-      const warning = startSaveWarning(currentProfile, "season", "today’s Historic Turnaround");
+      const warning = startSaveWarning(currentProfile, "season", "this Historic Turnaround");
       const run = () => {
         if (!acquireInteractionLock()) return;
         setError(null);
@@ -308,6 +321,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       notice,
       confirmAction,
       update,
+      replaceProfile,
       setPro,
       dispatch,
       startSeason,
@@ -330,6 +344,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       notice,
       confirmAction,
       update,
+      replaceProfile,
       setPro,
       dispatch,
       startSeason,

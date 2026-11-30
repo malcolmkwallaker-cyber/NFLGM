@@ -12,16 +12,19 @@ export function ShareCard({
   grade,
   line,
   text,
+  challengePath,
 }: {
   kicker: string;
   title: string;
   grade?: GradeColor;
   line: string;
   text: string;
+  challengePath?: string;
 }) {
   const [copiedFor, setCopiedFor] = useState("");
   const [codeCopiedFor, setCodeCopiedFor] = useState("");
   const [imageStatus, setImageStatus] = useState("");
+  const [challengeCopied, setChallengeCopied] = useState(false);
   const rows = text.split("\n");
   const resultCode = rows.find((row) => row.startsWith("RTR1|") || row.startsWith("NFLGM1|")) ?? "";
   const visibleText = rows.filter((row) => !row.startsWith("RTR1|") && !row.startsWith("NFLGM1|")).join("\n").trimEnd();
@@ -55,6 +58,17 @@ export function ShareCard({
       setCodeCopiedFor(resultCode);
     } catch {
       setCodeCopiedFor("");
+    }
+  }
+
+  async function copyChallengeLink() {
+    if (!challengePath) return;
+    try {
+      await navigator.clipboard.writeText(new URL(challengePath, window.location.origin).toString());
+      setChallengeCopied(true);
+      window.setTimeout(() => setChallengeCopied(false), 2500);
+    } catch {
+      setChallengeCopied(false);
     }
   }
 
@@ -131,9 +145,10 @@ export function ShareCard({
           </p>
         ) : null}
         <p className="text-sm text-foreground/90">{line}</p>
-        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/30 p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
-          {visibleText}
-        </pre>
+        <div aria-label="Share preview">
+          <p className="mb-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Share preview</p>
+          <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/30 p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">{visibleText}</pre>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" className="!h-11 !px-4" onClick={copy}>
             {copied ? "Copied" : "Copy share card"}
@@ -143,11 +158,17 @@ export function ShareCard({
           </Button>
           {resultCode ? (
             <Button type="button" variant="ghost" className="!h-11 !px-4" onClick={copyResultCode}>
-              {codeCopied ? "Code copied" : "Copy result code"}
+              {codeCopied ? "Room code copied" : "Copy code for a Score room"}
+            </Button>
+          ) : null}
+          {challengePath ? (
+            <Button type="button" variant="outline" className="!h-11 !px-4" onClick={copyChallengeLink}>
+              {challengeCopied ? "Challenge link copied" : "Copy challenge link"}
             </Button>
           ) : null}
         </div>
-        {resultCode ? <p className="text-xs text-muted-foreground">Result codes are only for manual on-device room import and are not shown in the normal share card.</p> : null}
+        {resultCode ? <p className="text-xs text-muted-foreground">Score room codes are only for manual on-device room import and are not shown in the normal share card.</p> : null}
+        {challengePath ? <p className="text-xs text-muted-foreground">The challenge link contains only the approved setup, date, seed, and rules—never your result or save.</p> : null}
         {imageStatus ? <p className="text-xs text-muted-foreground" role="status">{imageStatus}</p> : null}
       </div>
     </div>

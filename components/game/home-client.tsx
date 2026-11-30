@@ -86,7 +86,7 @@ export function HomeClient({
           ) : null}
           {ready ? (
             <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-              Streak {profile.daily.streak} · best {profile.daily.bestStreak}
+              Play streak {profile.daily.streak} · correct {profile.daily.correctStreak ?? 0}
               {FREE_TESTING_MODE || !profile.pro ? " · Free" : " · Full access"}
             </p>
           ) : null}

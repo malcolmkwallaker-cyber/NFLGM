@@ -10,15 +10,42 @@ export function dailyShareText(input: {
   date: string;
   challengeId: string;
   optionId: string;
+  pick?: string;
+  verdict?: string;
 }): string {
   return [
     "RUN THE ROSTER",
     `Daily #${input.puzzle} · ${input.category}`,
     GRADE_EMOJI[input.grade],
     `${GRADE_WORD[input.grade]} · ${input.streak > 0 ? `🔥 ${input.streak}` : "streak starts tomorrow"}`,
+    input.pick ? `Pick: ${input.pick}` : null,
+    input.verdict ? `Verdict: ${input.verdict}` : null,
     "runtheroster.com",
     "",
     `RTR1|D|${input.date}|${input.challengeId}|${input.optionId}|${input.grade}|${input.streak}`,
+  ].filter((line): line is string => line !== null).join("\n");
+}
+
+export function turnaroundShareText(input: {
+  title: string;
+  score: number;
+  record: string;
+  grade: string;
+  date: string;
+  scenarioId: string;
+  seed: number;
+  rulesVersion: string;
+  challengeUrl: string;
+}): string {
+  return [
+    "RUN THE ROSTER",
+    `Historic Turnaround · ${input.title}`,
+    `Score ${input.score} · ${input.record} · grade ${input.grade}`,
+    "Unofficial friend challenge — same setup, seed, and rules:",
+    input.challengeUrl,
+    "Scores stay on each player’s device; this is not a global rank.",
+    "",
+    `RTR1|S|${input.date}|${input.scenarioId}|${input.record}|${input.grade}|TURNAROUND|${input.score}|${input.seed}|${input.rulesVersion}`,
   ].join("\n");
 }
 

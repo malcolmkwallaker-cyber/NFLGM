@@ -391,6 +391,8 @@ export interface Profile {
   daily: {
     streak: number;
     bestStreak: number;
+    correctStreak?: number;
+    bestCorrectStreak?: number;
     lastPlayed: string | null;
     freezeTokens?: number;
     frozenDates?: string[];
@@ -401,6 +403,33 @@ export interface Profile {
   season: SeasonState | null;
   career: CareerState | null;
   leagues: League[];
+  turnaroundBests?: Array<{
+    challengeDate: string;
+    scenarioId: string;
+    rulesVersion: string;
+    seed: number;
+    score: number;
+    finalWins: number;
+    finalLosses: number;
+    playoffRound: PlayoffRound;
+    completedAt: string;
+  }>;
+  progression?: {
+    achievements: Array<{
+      id: "season-complete" | "winning-season" | "playoff-builder" | "champion" | "turnaround-target";
+      earnedAt: string;
+      seasonId: string;
+      detail: string;
+    }>;
+    classicCompletions: Array<{
+      seasonId: string;
+      kind: "historical" | "turnaround";
+      scenarioId: string;
+      completedAt: string;
+      wins: number;
+      losses: number;
+    }>;
+  };
 }
 
 export type Action =

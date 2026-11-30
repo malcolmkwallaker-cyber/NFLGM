@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { freshProfile } from "@/lib/storage";
-import { isLeaderboardSubmission, personalBests } from "@/lib/leaderboard";
+import { isLeaderboardSubmission, localTurnaroundLadder, personalBests, recordLocalTurnaroundBest } from "@/lib/leaderboard";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { historicScenarioForDate, scoreHistoricTurnaround } from "@/lib/engine/historic-turnaround";
 import { createSeason, simulateUntil } from "@/lib/engine/season";
@@ -58,5 +58,30 @@ describe("personal leaderboard", () => {
     };
     expect(isLeaderboardSubmission(valid)).toBe(true);
     expect(isLeaderboardSubmission({ ...valid, run: { ...valid.run, score: 1200 } })).toBe(false);
+  });
+
+  it("keeps one local best inside exact date, scenario, rules and seed boundaries", () => {
+    const scenario = HISTORIC_TURNAROUNDS[0];
+    const season = createSeason({ teamId: scenario.teamId, gmName: "Local Ladder", seed: 44 });
+    season.flags.turnaroundScenarioId = scenario.id;
+    season.flags.turnaroundDate = "2026-11-30";
+    season.flags.turnaroundRulesVersion = "rules-a";
+    season.grade = { letter: "B", score: 75, round: "divisional", champ: false, wins: 9, losses: 8, pf: 350, pa: 340, headline: "Complete", best: "Draft", worst: "Loss" };
+    let profile = recordLocalTurnaroundBest(freshProfile("Local Ladder"), season, "2026-11-30T12:00:00Z");
+    const first = profile.turnaroundBests?.[0];
+    expect(first?.scenarioId).toBe(scenario.id);
+
+    const lower = structuredClone(season);
+    lower.grade!.score = 40;
+    profile = recordLocalTurnaroundBest(profile, lower, "2026-11-30T13:00:00Z");
+    expect(profile.turnaroundBests).toHaveLength(1);
+    expect(profile.turnaroundBests?.[0]?.score).toBe(first?.score);
+
+    const otherRules = structuredClone(season);
+    otherRules.flags.turnaroundRulesVersion = "rules-b";
+    profile = recordLocalTurnaroundBest(profile, otherRules, "2026-11-30T14:00:00Z");
+    expect(profile.turnaroundBests).toHaveLength(2);
+    expect(localTurnaroundLadder(profile)).toHaveLength(2);
+    expect(personalBests(profile).find((row) => row.id === "turnaround")?.scoreLabel).toBe("local simulated turnaround best");
   });
 });

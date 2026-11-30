@@ -18,6 +18,7 @@ import type { Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
 import { titledGmName } from "@/lib/gm-name";
+import { seasonReport } from "@/lib/season-report";
 
 const ROLES: StaffRole[] = ["hc", "oc", "dc", "scout"];
 
@@ -1325,6 +1326,7 @@ function Recap({
   const finish = grade?.champ ? "Champion" : grade?.round === "missed" ? "Missed playoffs" : grade?.round ? formatPlayoffRound(grade.round) : "Season complete";
   const eliminatedFinish = grade?.round === "missed" ? "You missed the playoffs" : grade?.round ? `Your run ended in the ${formatPlayoffRound(grade.round)}` : "Your season was complete";
   const drivers = seasonDrivers(season);
+  const report = seasonReport(season);
   return (
     <section className="space-y-4">
       <div className="reveal-panel rounded-2xl border bg-card p-5">
@@ -1370,6 +1372,22 @@ function Recap({
             {seasonTrades.map((entry, index) => <li key={index}>{entry.title === "Trade deadline" || entry.log.includes(" at the deadline.") ? "Deadline, after Week 9" : entry.week > 1 ? `Week ${entry.week}` : "Offseason"}: {entry.log}</li>)}
           </ul>
         </section> : null}
+        {(report.biggestWin || report.biggestLoss) ? (
+          <section className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3 text-sm" aria-label="Recorded season score markers" data-testid="season-score-markers">
+            <h3 className="font-medium">Season score markers</h3>
+            {report.biggestWin ? <p className="mt-1 text-muted-foreground"><span className="text-foreground">Biggest win:</span> {report.biggestWin}</p> : null}
+            {report.biggestLoss ? <p className="text-muted-foreground"><span className="text-foreground">Biggest loss:</span> {report.biggestLoss}</p> : null}
+          </section>
+        ) : null}
+        {(report.freeAgentSignings.length || report.draftSelections.length) ? (
+          <details className="mt-3 rounded-lg border border-white/10 bg-black/20 px-3 py-2" data-testid="season-additions">
+            <summary className="cursor-pointer text-sm">Recorded additions ({report.freeAgentSignings.length + report.draftSelections.length})</summary>
+            <div className="mt-2 grid gap-3 text-xs text-muted-foreground sm:grid-cols-2">
+              <div><p className="font-medium text-foreground">Free-agent signings</p>{report.freeAgentSignings.length ? <ul className="mt-1 list-disc space-y-1 pl-4">{report.freeAgentSignings.map((line, index) => <li key={index}>{line}</li>)}</ul> : <p className="mt-1">None recorded.</p>}</div>
+              <div><p className="font-medium text-foreground">Draft selections</p>{report.draftSelections.length ? <ul className="mt-1 list-disc space-y-1 pl-4">{report.draftSelections.map((line, index) => <li key={index}>{line}</li>)}</ul> : <p className="mt-1">None recorded.</p>}</div>
+            </div>
+          </details>
+        ) : null}
         <p className="mt-3 text-sm">Best call: {grade?.best}</p>
         <p className="text-sm text-muted-foreground">The one that stuck: {grade?.worst}</p>
         <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3">

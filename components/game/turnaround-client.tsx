@@ -1,22 +1,41 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { useGame } from "@/components/profile";
 import { Button } from "@/components/ui/button";
-import { scoreHistoricTurnaround } from "@/lib/engine/historic-turnaround";
+import { ShareCard } from "@/components/game/share-card";
+import { HISTORIC_TURNAROUND_RULES_VERSION, scoreHistoricTurnaround } from "@/lib/engine/historic-turnaround";
 import { useTodayTurnaround } from "@/components/game/use-today-turnaround";
 import { formatPlayoffRound } from "@/lib/format";
 import { historicalTurnaroundRoster } from "@/lib/data/historical-rosters";
+import { turnaroundBoardKey } from "@/lib/leaderboard";
+import { turnaroundShareText } from "@/lib/share";
+import { decodeTurnaroundChallenge, turnaroundChallengePath, type TurnaroundChallenge } from "@/lib/turnaround-share";
 
 export function TurnaroundClient() {
   const today = useTodayTurnaround();
   const { profile, startTurnaround, resumeSave } = useGame();
+  const encodedChallenge = useSyncExternalStore(subscribeToLocation, readChallengeFromLocation, () => "");
+  const sharedBoard = encodedChallenge ? decodeTurnaroundChallenge(encodedChallenge) : null;
+
   if (!today) return <p className="text-sm text-muted-foreground">Setting today’s turnaround…</p>;
 
-  const { scenario, seed, challengeNumber, day } = today;
+  const acceptedShared = sharedBoard?.status === "accepted" ? sharedBoard : null;
+  const scenario = acceptedShared?.scenario ?? today.scenario;
+  const seed = acceptedShared?.challenge.seed ?? today.seed;
+  const day = acceptedShared?.challenge.date ?? today.day;
+  const rulesVersion = acceptedShared?.challenge.rulesVersion ?? HISTORIC_TURNAROUND_RULES_VERSION;
+  const challengeNumber = today.challengeNumber;
+  const challenge: TurnaroundChallenge = { date: day, scenarioId: scenario.id, rulesVersion, seed };
+  const challengePath = turnaroundChallengePath(challenge);
+  const challengeUrl = `https://runtheroster.com${challengePath}`;
   const rosterDefinition = historicalTurnaroundRoster(scenario.id);
   const savedSeason = profile.season;
-  const isCurrent = savedSeason?.flags.turnaroundScenarioId === scenario.id && savedSeason.flags.turnaroundDate === day;
+  const isCurrent = savedSeason?.flags.turnaroundScenarioId === scenario.id
+    && savedSeason.flags.turnaroundDate === day
+    && savedSeason.flags.turnaroundRulesVersion === rulesVersion
+    && savedSeason.flags.turnaroundSeed === seed;
   const complete = isCurrent && savedSeason?.grade ? savedSeason : null;
   const score = complete?.grade
     ? scoreHistoricTurnaround(scenario, {
@@ -27,6 +46,7 @@ export function TurnaroundClient() {
         ownerConfidence: complete.meters.owner,
       })
     : null;
+  const todayBest = (profile.turnaroundBests ?? []).find((row) => turnaroundBoardKey(row) === turnaroundBoardKey({ challengeDate: day, scenarioId: scenario.id, rulesVersion: HISTORIC_TURNAROUND_RULES_VERSION, seed }));
 
   function begin() {
     startTurnaround(scenario, seed, day);
@@ -34,8 +54,9 @@ export function TurnaroundClient() {
 
   return (
     <div className="space-y-5">
+      {sharedBoard?.status === "invalid" ? <p role="alert" className="rounded-lg border border-red-400/40 bg-red-400/10 p-3 text-sm">{sharedBoard.reason} Today&apos;s approved board is shown instead; no save was changed.</p> : null}
       <section className="rounded-2xl border border-primary/30 bg-card p-5 sm:p-6">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-primary">Daily historic turnaround · #{challengeNumber + 1}</p>
+        <p className="text-[11px] uppercase tracking-[0.18em] text-primary">{acceptedShared ? `Unofficial friend challenge · ${day}` : `Daily historic turnaround · #${challengeNumber + 1}`}</p>
         <h2 className="mt-2 font-display text-5xl leading-none tracking-wide">{scenario.title}</h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{scenario.setup}</p>
         <p className="mt-4 text-lg font-semibold">Beat {scenario.actualWins}-{scenario.actualLosses}. Target: {scenario.objectiveWins} wins.</p>
@@ -54,8 +75,30 @@ export function TurnaroundClient() {
       ) : isCurrent ? (
         <Button onClick={() => resumeSave("season")}>Continue today’s run</Button>
       ) : (
-        <Button onClick={begin} data-testid="start-turnaround">Start the shared setup</Button>
+        <Button onClick={begin} data-testid="start-turnaround">{acceptedShared ? "Start this unofficial challenge" : "Start the shared setup"}</Button>
       )}
+
+      {score !== null && complete?.grade ? (
+        <ShareCard
+          kicker={`Historic Turnaround · ${day}`}
+          title={`${score.total} points`}
+          line={`${complete.grade.wins}-${complete.grade.losses} · ${formatPlayoffRound(complete.grade.round)} · grade ${complete.grade.letter}`}
+          text={turnaroundShareText({
+            title: scenario.title,
+            score: score.total,
+            record: `${complete.grade.wins}-${complete.grade.losses}`,
+            grade: complete.grade.letter,
+            date: day,
+            scenarioId: scenario.id,
+            seed,
+            rulesVersion,
+            challengeUrl,
+          })}
+          challengePath={challengePath}
+        />
+      ) : null}
+
+      {todayBest ? <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm" data-testid="turnaround-personal-best">This device&apos;s best for this exact board: <strong>{todayBest.score}</strong> · {todayBest.finalWins}-{todayBest.finalLosses}. Not a global rank.</p> : null}
 
       <details className="rounded-xl border border-white/10 bg-card p-4 text-sm leading-relaxed text-muted-foreground">
         <summary className="cursor-pointer font-semibold text-foreground">How scoring works</summary>
@@ -87,4 +130,13 @@ export function TurnaroundClient() {
 
 function signed(value: number) {
   return value >= 0 ? `+ ${value}` : `− ${Math.abs(value)}`;
+}
+
+function subscribeToLocation(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+}
+
+function readChallengeFromLocation() {
+  return new URLSearchParams(window.location.search).get("challenge") ?? "";
 }
