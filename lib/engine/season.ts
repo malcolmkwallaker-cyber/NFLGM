@@ -1318,6 +1318,21 @@ function doTag(state: SeasonState, playerId: string): SeasonState {
   return state;
 }
 
+export function franchiseTagImpactPreview(state: SeasonState, player: Player) {
+  return meterImpactPreview(state, {
+    owner: 0,
+    fans: player.ovr >= 85 ? 2 : 0,
+    locker: -2,
+  });
+}
+
+export function closeFreeAgencyImpactPreview(state: SeasonState) {
+  const unsignedCorePlayer = yourRoster(state).some((player) => player.years <= 0 && player.ovr >= 84);
+  return meterImpactPreview(state, unsignedCorePlayer
+    ? { owner: -1, fans: -4, locker: -3 }
+    : { owner: 0, fans: 0, locker: 0 });
+}
+
 function payrollRipple(): Decision {
   return {
     id: "payroll-heat",
@@ -2099,6 +2114,15 @@ function doDraft(state: SeasonState, action: Extract<Action, { type: "draft" }>)
   return state;
 }
 
+export function draftPickImpactPreview() {
+  return {
+    owner: { min: 0, max: 0 },
+    fans: { min: 0, max: 1 },
+    locker: { min: 0, max: 0 },
+    explanation: "Fans 0 to +1 after camp reveals whether the hidden grade beat the scout card by at least 4 points.",
+  };
+}
+
 function doDraftPass(state: SeasonState): SeasonState {
   const pick = currentUserDraftPick(state);
   pick.note = pick.note ? `${pick.note} · Passed` : "Passed";
@@ -2390,6 +2414,16 @@ export function campCapSpaceAfterCuts(state: SeasonState, cutIds: string[]): num
   const remaining = yourRoster(state).filter((player) => !selected.has(player.id));
   const projectedDead = state.deadMoney + campCutDeadMoney(state, cutIds);
   return Math.round((state.capLimit - committedPayroll(remaining) - projectedDead) * 10) / 10;
+}
+
+export function campCutImpactPreview(state: SeasonState, cutIds: string[]) {
+  const selected = new Set(cutIds);
+  const coreCuts = yourRoster(state).filter((player) => selected.has(player.id) && player.ovr >= 80).length;
+  return meterImpactPreview(state, {
+    owner: 0,
+    fans: -2 * coreCuts,
+    locker: -2 * coreCuts,
+  });
 }
 
 function doCamp(state: SeasonState, cutIds: string[]): SeasonState {

@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffBudgetRemaining, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, usesStaffBudgetAndFit, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutImpactPreview, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, closeFreeAgencyImpactPreview, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, draftPickImpactPreview, franchiseTagImpactPreview, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffBudgetRemaining, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, usesStaffBudgetAndFit, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { staffSchemeFit } from "@/lib/engine/ratings";
 import { hasFullAccess } from "@/lib/access";
@@ -983,9 +983,12 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
                 {talksEnded ? "Talks ended" : season.faNegotiation?.playerId === player.id ? "Reviewing offers" : listedOfferFits ? "Review offers" : "Review terms · no offer fits"}
               </Button>
               {own && !season.franchiseTagUsed ? (
-                <Button variant="outline" disabled={!tagAffordable || Boolean(season.faNegotiation)} data-testid={`choice-tag-${player.id}`} onClick={() => dispatch({ type: "tag", playerId: player.id })}>
-                  {tagAffordable ? `Tag · ${money(tagPrice)}` : "Tag won’t fit"}
-                </Button>
+                <div className="max-w-sm">
+                  <Button variant="outline" disabled={!tagAffordable || Boolean(season.faNegotiation)} data-testid={`choice-tag-${player.id}`} onClick={() => dispatch({ type: "tag", playerId: player.id })}>
+                    {tagAffordable ? `Tag · ${money(tagPrice)}` : "Tag won’t fit"}
+                  </Button>
+                  <p className="mt-1 text-xs text-muted-foreground" data-testid={`tag-effects-${player.id}`}><TradeApproval impact={franchiseTagImpactPreview(season, player)} /></p>
+                </div>
               ) : null}
             </div>
           </div>
@@ -1028,6 +1031,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
                 ? "Next wave"
                 : "Close free agency"}
       </Button>
+      {season.faWave === 3 ? <p className="text-xs text-muted-foreground" data-testid="close-market-effects">Closing this market: <TradeApproval impact={closeFreeAgencyImpactPreview(season)} /></p> : null}
       {season.walked.length ? <p className="text-xs text-muted-foreground">Already walked: {season.walked.join(", ")}</p> : null}
     </section>
   );
@@ -1245,6 +1249,7 @@ function Draft({ season }: { season: SeasonState }) {
     .sort((a, b) => draftSort === "position" ? a.pos.localeCompare(b.pos) || b.perceived - a.perceived : b.perceived - a.perceived)
     .slice(0, 8);
   const picked = season.draftPicks.filter((made) => made.prospectName && made.overall < (pick?.overall ?? Number.POSITIVE_INFINITY)).slice(-8);
+  const pickImpact = draftPickImpactPreview();
 
   if (!pick) {
     const overage = draftFinishOverage(season);
@@ -1288,6 +1293,9 @@ function Draft({ season }: { season: SeasonState }) {
       <p className="text-sm text-muted-foreground">Rookie contract {money(projection.capHit)} · Current room {money(capSpace(season))}</p>
       <p className="text-sm text-muted-foreground">
         You are looking at the scout card, not the truth. Camp will show what you actually drafted. Prospects in this class are fictional.
+      </p>
+      <p className="text-xs text-muted-foreground" data-testid="draft-pick-effects">
+        Owner {signed(pickImpact.owner.min)} · Fans {signed(pickImpact.fans.min)} to {signed(pickImpact.fans.max)} · Locker {signed(pickImpact.locker.min)}. {pickImpact.explanation}
       </p>
       {season.mode === "historical" || season.flags.historicalRosterScenarioId ? (
         <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-muted-foreground">
@@ -1571,6 +1579,7 @@ function Camp({
             <div><dt className="text-muted-foreground">Added dead money</dt><dd>{money(deadMoney)}</dd></div>
             <div><dt className="text-muted-foreground">Projected cap room</dt><dd>{money(campCapSpace)}</dd></div>
           </dl>
+          <p className="text-sm text-muted-foreground" data-testid="camp-cut-effects"><TradeApproval impact={campCutImpactPreview(season, cutIds)} /></p>
           {depthWarnings.length ? (
             <p role="alert" className="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
               Manual depth override: {depthWarnings.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ")}. The game permits this roster, but you are confirming less than the recommended position minimums.
