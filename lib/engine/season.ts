@@ -96,6 +96,14 @@ export function playerRatingLabel(state: SeasonState, player: Player): string {
   return `current ${player.ovr} · draft scout ${player.perceived}`;
 }
 
+export function scoutingRevealLabel(player: Player): string | null {
+  if (!player.drafted || typeof player.perceived !== "number" || player.perceived <= 0) return null;
+  const difference = player.perceived - player.ovr;
+  if (difference > 0) return `Your scouts were ${difference} point${difference === 1 ? "" : "s"} high.`;
+  if (difference < 0) return `Your scouts were ${Math.abs(difference)} point${difference === -1 ? "" : "s"} low.`;
+  return "Your scouts matched the actual grade.";
+}
+
 export function playerContractLabel(state: SeasonState, player: Player): string {
   if (player.years <= 0 && state.phase === "fa" && state.faWave > 1) {
     return "Unsigned · on market until free agency closes";
