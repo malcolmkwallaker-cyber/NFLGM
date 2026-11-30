@@ -8,6 +8,10 @@ export function formatContractYears(years: number): string {
   return `${years} year${years === 1 ? "" : "s"} left`;
 }
 
+export function formatContractTerm(years: number): string {
+  return `${years} year deal`;
+}
+
 export function formatPlayoffRound(round: string): string {
   if (round === "superbowl") return "Super Bowl";
   if (round === "wildcard") return "Wild Card";

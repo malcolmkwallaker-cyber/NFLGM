@@ -13,10 +13,10 @@ import { capSpace, committedPayroll, marketAsk, offerYears, salaryScale } from "
 import { ROLE_LABEL } from "@/lib/data/staff";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, priorityLabel, rosterDepthWarnings, rosterForDisplay, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
-import { formatContractYears, formatMoney, formatPlayoffRound } from "@/lib/format";
+import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
 import { titledGmName } from "@/lib/gm-name";
 
 const ROLES: StaffRole[] = ["hc", "oc", "dc", "scout"];
@@ -275,14 +275,20 @@ export function Desk() {
 }
 
 function Headlines({ season }: { season: SeasonState }) {
+  const counterExplanation = season.faNegotiation?.status === "counter" ? season.faNegotiation.message?.trim() : undefined;
   return (
     <section className="grid gap-2 md:grid-cols-3">
-      {season.headlines.map((headline) => (
-        <article key={headline.outlet} className="rounded-xl border border-white/10 bg-card p-3">
-          <p className="text-[10px] uppercase tracking-[0.16em] text-primary">{headline.outletName}</p>
-          <p className="mt-1 text-sm leading-snug">{headline.text}</p>
-        </article>
-      ))}
+      {season.headlines.map((headline) => {
+        const text = counterExplanation && headline.text.startsWith(counterExplanation)
+          ? headline.text.slice(counterExplanation.length).trim()
+          : headline.text;
+        return (
+          <article key={headline.outlet} className="rounded-xl border border-white/10 bg-card p-3">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-primary">{headline.outletName}</p>
+            <p className="mt-1 text-sm leading-snug">{text}</p>
+          </article>
+        );
+      })}
       <p className="text-xs text-muted-foreground md:col-span-3">Headlines are generated on this device from your decisions.</p>
     </section>
   );
@@ -298,10 +304,19 @@ function Intro({
   setNote: (value: string) => void;
 }) {
   const { dispatch } = useGame();
+  const ownerGoal = season.owner.priority === "win"
+    ? "you to win now"
+    : season.owner.priority === "youth"
+      ? "you to build young"
+      : season.owner.priority === "stars"
+        ? "you to chase stars"
+        : season.owner.priority === "fiscal"
+          ? "cap discipline"
+          : "you to protect the culture";
   return (
     <section className="stadium-panel space-y-3 rounded-2xl border p-4">
       <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{season.owner.name}</p>
-      <h2 className="font-display text-2xl tracking-wide">The owner wants {priorityLabel(season.owner.priority).toLowerCase()}.</h2>
+      <h2 className="font-display text-2xl tracking-wide">The owner wants {ownerGoal}.</h2>
       <p className="text-sm leading-relaxed text-muted-foreground">{season.owner.note}</p>
       <label className="block text-sm">
         <span className="text-xs uppercase tracking-wider text-muted-foreground">A note in your own words, optional</span>
@@ -388,16 +403,21 @@ function Cap({ season, roster, space }: { season: SeasonState; roster: Player[];
       <p className="text-sm text-muted-foreground">
         Limit {money(season.capLimit)}. Current-year dead money {money(season.deadMoney)}. Pushed into next year {money(season.futureDead)}.
       </p>
-      {season.mode === "historical" || season.flags.historicalRosterScenarioId ? (
-        <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-muted-foreground">
-          Starting dead money is a modeled gameplay input with no claimed historical transaction origin. The cap and contract economy use modeled values scaled to the displayed scenario cap or payroll guide; they are not verified historical accounting.
-        </p>
-      ) : null}
-      <p className="text-xs text-muted-foreground">
-        {season.capMode === "hard"
-          ? "Hard cap: only active contracts and current dead money count. Expired deals use no room until you re-sign or tag them. Current dead money clears at rollover; restructure money becomes next year's dead charge."
-          : "Historical payroll guide: overspending is allowed, but the owner will penalize it."}
-      </p>
+      <details className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-muted-foreground">
+        <summary className="cursor-pointer font-medium text-foreground">How cap accounting works</summary>
+        <div className="mt-2 space-y-2 leading-relaxed">
+          <p>
+            {season.capMode === "hard"
+              ? "Only active contracts and current dead money count. Expired deals use no room until you re-sign or tag them. Current dead money clears at rollover; restructure money becomes next year's dead charge."
+              : "This is a historical payroll guide: overspending is allowed, but the owner will penalize it."}
+          </p>
+          {season.mode === "historical" || season.flags.historicalRosterScenarioId ? (
+            <p>
+              Starting dead money is a modeled gameplay input with no claimed historical transaction origin. The cap and contract economy use modeled values scaled to the displayed scenario cap or payroll guide; they are not verified historical accounting.
+            </p>
+          ) : null}
+        </div>
+      </details>
       <p className="text-xs text-muted-foreground">
         Showing the {Math.min(8, roster.length)} highest-rated players from a {roster.length}-player roster. Open <Link href="/stats" className="text-primary underline-offset-2 hover:underline">Stats &amp; contracts</Link> for the complete roster and contract outlook.
       </p>
@@ -493,11 +513,13 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
         <article className="rounded-xl border border-primary/40 bg-card p-4" aria-live="polite" data-testid="fa-negotiation-sheet">
           <p className="text-xs uppercase tracking-[0.16em] text-primary">Contract talks</p>
           <h3 className="mt-1 font-display text-xl tracking-wide">{negotiatingPlayer.name} · {negotiatingPlayer.pos}</h3>
-          <p className="mt-2 text-sm text-muted-foreground">{negotiationPreview.demandReason} {negotiationPreview.fitReason}</p>
+          {season.faNegotiation.status === "counter" ? null : (
+            <p className="mt-2 text-sm text-muted-foreground">{negotiationPreview.demandReason} {negotiationPreview.fitReason}</p>
+          )}
           {season.faNegotiation.status === "counter" ? (
             <>
               <p className="mt-3 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm">
-                Counter: {money(season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual)} per year for {formatContractYears(season.faNegotiation.counterYears ?? negotiationPreview.askYears)}.
+                Counter: {money(season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual)} per year on a {formatContractTerm(season.faNegotiation.counterYears ?? negotiationPreview.askYears)}.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">{season.faNegotiation.message}</p>
               {season.capMode === "hard" && (season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual) > space + 0.05 ? (
@@ -526,7 +548,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
                   data-testid="choice-fa-offer-ask"
                   onClick={() => dispatch({ type: "fa-offer", playerId: negotiatingPlayer.id, strategy: "ask" })}
                 >
-                  Meet ask · {money(negotiationPreview.askAnnual)}/yr · {negotiationPreview.askYears} years
+                  Meet ask · {money(negotiationPreview.askAnnual)}/yr · {formatContractTerm(negotiationPreview.askYears)}
                 </Button>
                 <Button
                   variant="outline"
@@ -534,7 +556,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
                   data-testid="choice-fa-offer-security"
                   onClick={() => dispatch({ type: "fa-offer", playerId: negotiatingPlayer.id, strategy: "security" })}
                 >
-                  Longer term · {money(negotiationPreview.securityAnnual)}/yr · {negotiationPreview.securityYears} years
+                  Longer term · {money(negotiationPreview.securityAnnual)}/yr · {formatContractTerm(negotiationPreview.securityYears)}
                 </Button>
                 <Button
                   variant="outline"
@@ -542,7 +564,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
                   data-testid="choice-fa-offer-team"
                   onClick={() => dispatch({ type: "fa-offer", playerId: negotiatingPlayer.id, strategy: "team" })}
                 >
-                  Lower annual · {money(negotiationPreview.teamAnnual)}/yr · {negotiationPreview.teamYears} years
+                  Lower annual · {money(negotiationPreview.teamAnnual)}/yr · {formatContractTerm(negotiationPreview.teamYears)}
                 </Button>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
@@ -577,7 +599,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
                 {player.pos} {player.name}
               </p>
               <p className="text-xs text-muted-foreground">
-                {player.ovr} ovr · age {player.age} · ask {money(player.cap)} / year · projected {formatContractYears(offerYears(player))}
+                {player.ovr} OVR · age {player.age} · ask {money(player.cap)} / year · projected {formatContractTerm(offerYears(player))}
                 {own ? " · your own" : player.origin === "modeled-historical-market" ? " · modeled historical market" : player.origin ? ` · from ${player.origin}` : " · modeled open market"}
                 {player.age >= 31 ? " · veteran-adjusted annual ask" : ""}
               </p>
@@ -680,7 +702,7 @@ function Trades({
           <p className="mt-1 text-sm text-muted-foreground">{offer.blurb}</p>
           <dl className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
             <div><dt className="inline text-foreground">You send:</dt> <dd className="inline">{outgoing}</dd></div>
-            <div><dt className="inline text-foreground">You receive:</dt> <dd className="inline">{offer.incoming ? `${tradeIncomingName(offer.incoming)} (${offer.incoming.ovr} ovr)` : "no player"}{offer.pickRound ? ` · ${offer.pickYear} round ${offer.pickRound}` : ""}</dd></div>
+            <div><dt className="inline text-foreground">You receive:</dt> <dd className="inline">{offer.incoming ? `${tradeIncomingName(offer.incoming)} (${offer.incoming.ovr} OVR)` : "no player"}{offer.pickRound ? ` · ${offer.pickYear} round ${offer.pickRound}` : ""}</dd></div>
           </dl>
           {!offer.incoming ? <p className="mt-2 text-xs text-amber-200">No player comes back. This return is draft compensation only.</p> : null}
           <p className="mt-2 text-xs text-muted-foreground">
