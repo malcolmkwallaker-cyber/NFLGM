@@ -377,6 +377,16 @@ export function priorityLabel(priority: string): string {
   }
 }
 
+export function ownerPriorityProgress(priority: string): string {
+  switch (priority) {
+    case "win": return "Win games and choose aggressive, short-term moves when the weekly tradeoff supports them.";
+    case "youth": return "Hire development staff, give young players roles, and value draft assets at the deadline.";
+    case "stars": return "Add or retain a headline player whose contract fits without hollowing out the roster.";
+    case "fiscal": return "Choose lower-cost staff, keep the cap sheet credible, and close the cap phase with room.";
+    default: return "Choose high-culture staff and protect locker-room trust in weekly and personnel decisions.";
+  }
+}
+
 function seedEraRipples(state: SeasonState) {
   if (state.historicalId === "1999-rams") {
     const trentGreen = yourRoster(state).find((player) => player.name === "Trent Green");
@@ -535,15 +545,34 @@ function pushDecision(state: SeasonState, title: string, choice: string, log: st
   state.log.push(log);
 }
 
-function doIntro(state: SeasonState, choice: string, text?: string): SeasonState {
-  if (state.phase !== "intro") throw new Error("No owner meeting on the desk");
-  const ownerBefore = state.meters.owner;
-  let ownerRequested = 0;
+function resolvedIntroPath(state: SeasonState, choice: string, text?: string): string {
   let path = choice;
   if (text && text.trim().length > 8) {
     const read = interpretFreeText(text);
     if (read) path = read.path === state.owner.priority ? "embrace" : "defy";
-    state.flags.freeText = text.trim().slice(0, 240);
+  }
+  return path;
+}
+
+export function introChoicePreview(state: SeasonState, choice: string, text?: string) {
+  const path = resolvedIntroPath(state, choice, text);
+  const changes = path === "embrace" || path === state.owner.priority
+    ? { owner: 8, fans: 1, locker: 1 }
+    : path === "balance"
+      ? { owner: 2, fans: 3, locker: 1 }
+      : { owner: -6, fans: 3, locker: 0 };
+  return { path, ...meterImpactPreview(state, changes) };
+}
+
+function doIntro(state: SeasonState, choice: string, text?: string): SeasonState {
+  if (state.phase !== "intro") throw new Error("No owner meeting on the desk");
+  const ownerBefore = state.meters.owner;
+  let ownerRequested = 0;
+  const path = resolvedIntroPath(state, choice, text);
+  const savedNote = text?.trim().slice(0, 240);
+  if (savedNote && savedNote.length > 8) {
+    const read = interpretFreeText(savedNote);
+    state.flags.freeText = savedNote;
     if (read) state.flags.plan = read.path;
   }
   if (path === "embrace" || path === state.owner.priority) {
@@ -563,8 +592,16 @@ function doIntro(state: SeasonState, choice: string, text?: string): SeasonState
     pushDecision(state, "Owner meeting", "Pushed back", "Told the owner the brief was wrong.", -6);
   }
   state.phase = state.staff.hc ? "cap" : "staff";
+  const ownerReply = path === "embrace" || path === state.owner.priority
+    ? "That matches the brief. Show me in the next decision."
+    : path === "balance"
+      ? "I hear the balance. I will judge whether it still serves the brief."
+      : "I heard the pushback. The results now have to carry the argument.";
+  state.flags["owner-note-reply"] = savedNote
+    ? `Your note: “${savedNote}” Owner reply: “${ownerReply}”`
+    : `Owner reply: “${ownerReply}”`;
   state.headlines = makeHeadlines(state, state.meters.owner >= 70 ? "positive" : "negative", {
-    beat: `${state.owner.name} leaves the meeting ${state.meters.owner >= 70 ? "nodding" : "already second-guessing"}.`,
+    beat: `${state.owner.name} leaves the meeting ${state.meters.owner >= 70 ? "nodding" : "already second-guessing"}. ${state.flags["owner-note-reply"]}`,
     national: `${gmSubject(state.gmName)} just told the building what kind of GM this is going to be.`,
     analytics: `Owner confidence ${ownerBefore} → ${state.meters.owner} (${meterEffect(ownerBefore, state.meters.owner, ownerRequested, 96)}). That is the only poll that can end the job.`,
   });
@@ -1013,6 +1050,15 @@ export function freeAgentNegotiationPreview(state: SeasonState, deal: Player) {
   } as const;
 }
 
+export function freeAgentSigningImpactPreview(state: SeasonState, deal: Player, annual = deal.cap) {
+  const over = state.capMode === "payroll" && capSpace(state) - annual < -0.05;
+  return meterImpactPreview(state, {
+    owner: over ? -6 : deal.ovr >= 88 ? 2 : 0,
+    fans: deal.ovr >= 85 ? 4 : 1,
+    locker: deal.age >= 31 ? -1 : 1,
+  });
+}
+
 function doSign(state: SeasonState, playerId: string): SeasonState {
   if (state.phase !== "fa") throw new Error("Free agency is closed");
   if (state.faNegotiation) throw new Error("Finish or leave the open negotiation first");
@@ -1148,9 +1194,10 @@ function completeFreeAgentSigning(
   state.faBoard = state.faBoard.filter((p) => p.id !== deal.id);
   state.faNegotiation = null;
   const over = state.capMode === "payroll" && capSpace(state) < 0;
-  const ownerChange = over ? -6 : deal.ovr >= 88 ? 2 : 0;
-  const fanChange = deal.ovr >= 85 ? 4 : 1;
-  const lockerChange = deal.age >= 31 ? -1 : 1;
+  const preview = freeAgentSigningImpactPreview(state, deal, 0);
+  const ownerChange = preview.owner.requested;
+  const fanChange = preview.fans.requested;
+  const lockerChange = preview.locker.requested;
   const reactionReasons = [
     ownerChange === -6 ? "payroll-guide overage: owner −6" : ownerChange === 2 ? "headline player: owner +2" : "owner 0",
     deal.ovr >= 85 ? "star arrival: fans +4" : "roster addition: fans +1",
@@ -2630,6 +2677,19 @@ export function weeklyChoicePreview(state: SeasonState, decision: Decision, choi
     return { requested: raw, adjusted, applied: clamp(Math.round(state.meters[meter] + adjusted), 0, meter === "fans" ? 100 : 96) - state.meters[meter] };
   });
   return { owner: impact[0], fans: impact[1], locker: impact[2], readiness: { before, after } };
+}
+
+export function weeklyRiskPreview(state: SeasonState, choice: Choice): string | null {
+  if (choice.tag?.startsWith("playhurt:")) {
+    return `Medical risk: 35% chance of aggravation. If it happens, the player is projected out for the next 2 games and back Week ${state.week + 3}; otherwise there is no additional missed game. The outcome draw stays hidden until this week resolves.`;
+  }
+  if (choice.tag?.startsWith("sitweek:")) {
+    return `Availability: out this week, projected back Week ${state.week + 1}. No aggravation draw is made.`;
+  }
+  if (choice.tag?.startsWith("sit:")) {
+    return `Availability: out this week and the next 2 games, projected back Week ${state.week + 3}. No aggravation draw is made.`;
+  }
+  return null;
 }
 
 export function playoffReadinessRating(state: SeasonState): number {
