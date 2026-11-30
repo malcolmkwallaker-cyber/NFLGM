@@ -4,7 +4,9 @@
 
 This is the isolated backlog #23 pass on top of the #21/#24 economy fixture. It changes only newly created Historic Turnaround runs. Existing saves do not receive a difficulty flag or a new strength adjustment and keep their stored `historic-turnaround-v2-original-rosters` ranked rules identity.
 
-New runs use `historic-turnaround-v3-calibrated-difficulty`. The rules version and each scenario's `v4-difficulty` initial-state hash separate new deterministic boards from prior results.
+New runs use `historic-turnaround-v3-calibrated-difficulty`. The rules version separates new deterministic boards from prior results while retaining each published scenario snapshot hash so v2 challenge links reproduce their original seed.
+
+The link decoder continues to accept the published `historic-turnaround-v2-original-rosters` contract and recreates that version without the difficulty adjustment. Unknown rules remain rejected. Local scores use date, scenario, seed and rules as one board key, so v2 and v3 results never rank together.
 
 ## Policies measured
 
@@ -25,10 +27,10 @@ Each cell is `minimum / mean / maximum / target hits out of 12`.
 
 | Scenario | Target | Passive | Deliberate |
 |---|---:|---:|---:|
-| 2008 Detroit | 6 | 1 / 6.2 / 10 / 9 | 2 / 7.4 / 12 / 10 |
-| 2017 Cleveland | 6 | 2 / 6.5 / 12 / 8 | 2 / 7.8 / 14 / 10 |
-| 2019 Cleveland | 10 | 7 / 10.2 / 14 / 8 | 8 / 11.4 / 14 / 10 |
-| 1976 Tampa Bay | 4 | 1 / 4.0 / 8 / 7 | 2 / 5.6 / 10 / 9 |
+| 2008 Detroit | 6 | 1 / 6.3 / 10 / 9 | 2 / 7.4 / 12 / 10 |
+| 2017 Cleveland | 6 | 2 / 6.4 / 12 / 8 | 2 / 7.8 / 14 / 10 |
+| 2019 Cleveland | 10 | 7 / 10.0 / 13 / 8 | 8 / 11.4 / 14 / 10 |
+| 1976 Tampa Bay | 4 | 1 / 3.9 / 8 / 7 | 2 / 5.6 / 10 / 9 |
 | 2011 Philadelphia | 11 | 9 / 11.8 / 15 / 8 | 10 / 12.6 / 16 / 10 |
 | 2010 Dallas | 10 | 7 / 10.0 / 12 / 7 | 7 / 10.6 / 12 / 9 |
 | 2022 Denver | 10 | 6 / 10.3 / 12 / 8 | 9 / 11.1 / 13 / 10 |

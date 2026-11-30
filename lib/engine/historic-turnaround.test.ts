@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DALLAS_2010_MODELED_BUDGET,
+  LEGACY_HISTORIC_TURNAROUND_RULES_VERSION,
   createHistoricTurnaroundSeason,
   historicScenarioForDate,
   isPublishableHistoricScenario,
@@ -45,7 +46,7 @@ describe("historic turnaround challenge contract", () => {
   it("makes the modeled 2010 Dallas budget constrain upgrades without claiming an NFL cap", () => {
     const scenario = HISTORIC_TURNAROUNDS.find((item) => item.id === "dal-2010");
     if (!scenario) throw new Error("2010 Dallas fixture missing");
-    let season = createHistoricTurnaroundSeason(scenario, "Budget Audit", 3062602313, "2026-11-05");
+    let season = createHistoricTurnaroundSeason(scenario, "Budget Audit", 3062602313, "2026-11-05", LEGACY_HISTORIC_TURNAROUND_RULES_VERSION);
     const initial = { payroll: committedPayroll(season.teams.DAL.roster), dead: season.deadMoney, limit: season.capLimit, room: capSpace(season) };
     expect(season.capMode).toBe("payroll");
     expect(season.capLimit).toBe(DALLAS_2010_MODELED_BUDGET);
@@ -65,16 +66,16 @@ describe("historic turnaround challenge contract", () => {
     season = applyAction(season, { type: "camp", cutIds: [...safeCuts, manualDepthOverride.id] });
     const afterCamp = { payroll: committedPayroll(season.teams.DAL.roster), room: capSpace(season), size: season.teams.DAL.roster.length };
     const premiumQuarterback = marketAsk({ id: "fixture-qb", name: "Fixture QB", pos: "QB", ovr: 90, age: 27, cap: 0, years: 0, potential: 90, real: false }, salaryScale(season.capLimit));
-    const startingLinebacker = marketAsk({ id: "fixture-lb", name: "Fixture LB", pos: "LB", ovr: 84, age: 27, cap: 0, years: 0, potential: 84, real: false }, salaryScale(season.capLimit));
+    const startingCorner = marketAsk({ id: "fixture-cb", name: "Fixture CB", pos: "CB", ovr: 84, age: 27, cap: 0, years: 0, potential: 84, real: false }, salaryScale(season.capLimit));
     const needs = rosterDepthWarnings(season.teams.DAL.roster);
     expect(atCamp).toEqual({ payroll: 200.7, room: 14.1, size: 30 });
-    expect(afterCamp.room / initial.limit).toBeCloseTo(0.1249, 3);
-    expect(needs).toContainEqual({ pos: "LB", target: 2, count: 1 });
+    expect(afterCamp.room / initial.limit).toBeCloseTo(0.1333, 3);
+    expect(needs).toContainEqual({ pos: "CB", target: 3, count: 2 });
     expect(premiumQuarterback).toBe(23.6);
-    expect(startingLinebacker).toBe(8.8);
+    expect(startingCorner).toBe(10.7);
     expect(premiumQuarterback).toBeLessThanOrEqual(afterCamp.room);
-    expect(startingLinebacker).toBeLessThanOrEqual(afterCamp.room);
-    expect(premiumQuarterback + startingLinebacker).toBeGreaterThan(afterCamp.room);
+    expect(startingCorner).toBeLessThanOrEqual(afterCamp.room);
+    expect(premiumQuarterback + startingCorner).toBeGreaterThan(afterCamp.room);
   });
 
   it("prices equal ratings differently by age, position, and signing year", () => {
@@ -135,18 +136,52 @@ describe("historic turnaround challenge contract", () => {
       return { seed, wins, net: pointsFor - pointsAgainst };
     });
     expect(outcomes).toEqual([
-      { seed: 201000, wins: 11, net: 101 },
+      { seed: 201000, wins: 11, net: 100 },
       { seed: 201001, wins: 8, net: -60 },
-      { seed: 201002, wins: 10, net: -27 },
-      { seed: 201003, wins: 12, net: 106 },
-      { seed: 201004, wins: 10, net: 46 },
+      { seed: 201002, wins: 9, net: -42 },
+      { seed: 201003, wins: 12, net: 104 },
+      { seed: 201004, wins: 10, net: 43 },
       { seed: 201005, wins: 12, net: 76 },
       { seed: 201006, wins: 9, net: 4 },
       { seed: 201007, wins: 8, net: 26 },
-      { seed: 201008, wins: 11, net: 46 },
+      { seed: 201008, wins: 11, net: 45 },
       { seed: 201009, wins: 10, net: 61 },
       { seed: 201010, wins: 7, net: -7 },
       { seed: 201011, wins: 11, net: 89 },
+    ]);
+  });
+
+  it("preserves the published v2 Dallas outcomes when that rules version is requested", () => {
+    const scenario = HISTORIC_TURNAROUNDS.find((item) => item.id === "dal-2010");
+    if (!scenario) throw new Error("2010 Dallas fixture missing");
+    const outcomes = Array.from({ length: 12 }, (_, index) => {
+      const seed = 201000 + index;
+      const result = simulateUntil(createHistoricTurnaroundSeason(
+        scenario,
+        "Legacy Distribution Audit",
+        seed,
+        "2026-11-05",
+        LEGACY_HISTORIC_TURNAROUND_RULES_VERSION,
+      ), "recap");
+      const games = result.results.filter((game) => game.round === "regular" && (game.home === "DAL" || game.away === "DAL"));
+      const pointsFor = games.reduce((sum, game) => sum + (game.home === "DAL" ? game.homeScore : game.awayScore), 0);
+      const pointsAgainst = games.reduce((sum, game) => sum + (game.home === "DAL" ? game.awayScore : game.homeScore), 0);
+      const wins = games.filter((game) => game.home === "DAL" ? game.homeScore > game.awayScore : game.awayScore > game.homeScore).length;
+      return { seed, wins, net: pointsFor - pointsAgainst };
+    });
+    expect(outcomes).toEqual([
+      { seed: 201000, wins: 15, net: 234 },
+      { seed: 201001, wins: 11, net: 76 },
+      { seed: 201002, wins: 11, net: 103 },
+      { seed: 201003, wins: 16, net: 241 },
+      { seed: 201004, wins: 14, net: 178 },
+      { seed: 201005, wins: 13, net: 206 },
+      { seed: 201006, wins: 11, net: 153 },
+      { seed: 201007, wins: 14, net: 156 },
+      { seed: 201008, wins: 14, net: 185 },
+      { seed: 201009, wins: 14, net: 196 },
+      { seed: 201010, wins: 14, net: 142 },
+      { seed: 201011, wins: 15, net: 231 },
     ]);
   });
   it("labels a turnaround with its source year while retaining modern simulation rules", () => {

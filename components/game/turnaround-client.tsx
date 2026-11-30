@@ -9,6 +9,7 @@ import { HISTORIC_TURNAROUND_RULES_VERSION, scoreHistoricTurnaround } from "@/li
 import { useTodayTurnaround } from "@/components/game/use-today-turnaround";
 import { formatPlayoffRound } from "@/lib/format";
 import { historicalTurnaroundRoster } from "@/lib/data/historical-rosters";
+import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { turnaroundBoardKey } from "@/lib/leaderboard";
 import { turnaroundShareText } from "@/lib/share";
 import { decodeTurnaroundChallenge, turnaroundChallengePath, type TurnaroundChallenge } from "@/lib/turnaround-share";
@@ -37,6 +38,10 @@ export function TurnaroundClient() {
     && savedSeason.flags.turnaroundRulesVersion === rulesVersion
     && savedSeason.flags.turnaroundSeed === seed;
   const complete = isCurrent && savedSeason?.grade ? savedSeason : null;
+  const preservedSave = savedSeason?.flags.turnaroundScenarioId && !isCurrent ? savedSeason : null;
+  const preservedScenario = preservedSave
+    ? HISTORIC_TURNAROUNDS.find((item) => item.id === preservedSave.flags.turnaroundScenarioId)
+    : null;
   const score = complete?.grade
     ? scoreHistoricTurnaround(scenario, {
         finalWins: complete.grade.wins,
@@ -46,10 +51,10 @@ export function TurnaroundClient() {
         ownerConfidence: complete.meters.owner,
       })
     : null;
-  const todayBest = (profile.turnaroundBests ?? []).find((row) => turnaroundBoardKey(row) === turnaroundBoardKey({ challengeDate: day, scenarioId: scenario.id, rulesVersion: HISTORIC_TURNAROUND_RULES_VERSION, seed }));
+  const todayBest = (profile.turnaroundBests ?? []).find((row) => turnaroundBoardKey(row) === turnaroundBoardKey({ challengeDate: day, scenarioId: scenario.id, rulesVersion, seed }));
 
   function begin() {
-    startTurnaround(scenario, seed, day);
+    startTurnaround(scenario, seed, day, rulesVersion);
   }
 
   return (
@@ -67,6 +72,7 @@ export function TurnaroundClient() {
           <p className="text-[11px] uppercase tracking-[0.18em] text-primary">Your simulated result</p>
           <p className="mt-2 font-display text-6xl leading-none tracking-wide">{score.total}</p>
           <p className="mt-2 text-sm">{complete.grade.wins}-{complete.grade.losses} · {formatPlayoffRound(complete.grade.round)} · grade {complete.grade.letter}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Rules: {rulesVersion}. Scores compare only with this exact date, scenario, seed and rules version.</p>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
             400 base {signed(score.winImprovement)} normalized win improvement {signed(score.playoffBonus)} playoffs {signed(score.gradeAdjustment)} GM grade {signed(score.ownerAdjustment)} owner confidence.
           </p>
@@ -77,6 +83,17 @@ export function TurnaroundClient() {
       ) : (
         <Button onClick={begin} data-testid="start-turnaround">{acceptedShared ? "Start this unofficial challenge" : "Start the shared setup"}</Button>
       )}
+
+      {preservedSave ? (
+        <section className="rounded-xl border border-amber-300/30 bg-amber-300/5 p-4" data-testid="preserved-turnaround-save">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-amber-100">Preserved saved Turnaround</p>
+          <p className="mt-2 text-sm">
+            {preservedScenario?.title ?? String(preservedSave.flags.turnaroundScenarioId)} · {String(preservedSave.flags.turnaroundDate ?? "saved date")} · {String(preservedSave.flags.turnaroundRulesVersion ?? "legacy unversioned rules")}
+          </p>
+          {preservedSave.grade ? <p className="mt-1 text-sm text-muted-foreground">Recorded result: {preservedSave.grade.wins}-{preservedSave.grade.losses} · grade {preservedSave.grade.letter}. It is not mixed into this board.</p> : <p className="mt-1 text-sm text-muted-foreground">This in-progress save remains on its original rules and is not mixed into this board.</p>}
+          <Button className="mt-3" variant="outline" onClick={() => resumeSave("season")}>Resume preserved run</Button>
+        </section>
+      ) : null}
 
       {score !== null && complete?.grade ? (
         <ShareCard

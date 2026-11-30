@@ -6,7 +6,13 @@ import { teamRatings } from "@/lib/engine/ratings";
 
 export const DALLAS_2010_MODELED_BUDGET = 225;
 
+export const LEGACY_HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v2-original-rosters";
 export const HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v3-calibrated-difficulty";
+export const HISTORIC_TURNAROUND_RULES_VERSIONS = [
+  LEGACY_HISTORIC_TURNAROUND_RULES_VERSION,
+  HISTORIC_TURNAROUND_RULES_VERSION,
+] as const;
+export type HistoricTurnaroundRulesVersion = (typeof HISTORIC_TURNAROUND_RULES_VERSIONS)[number];
 export const HISTORIC_TURNAROUND_EPOCH = Date.UTC(2026, 9, 23);
 
 const TURNAROUND_STRENGTH_ADJUSTMENT: Record<string, number> = {
@@ -58,6 +64,7 @@ export function createHistoricTurnaroundSeason(
   gmName: string,
   seed: number,
   day: string,
+  rulesVersion: HistoricTurnaroundRulesVersion = HISTORIC_TURNAROUND_RULES_VERSION,
 ) {
   const season = createSeason({ teamId: scenario.teamId, gmName, seed });
   const definition = historicalTurnaroundRoster(scenario.id);
@@ -87,9 +94,11 @@ export function createHistoricTurnaroundSeason(
   season.historicalTitle = scenario.title;
   season.flags.turnaroundScenarioId = scenario.id;
   season.flags.turnaroundDate = day;
-  season.flags.turnaroundRulesVersion = HISTORIC_TURNAROUND_RULES_VERSION;
-  season.flags.turnaroundDifficultyVersion = "turnaround-difficulty-v1";
-  season.flags.turnaroundStrengthAdjustment = TURNAROUND_STRENGTH_ADJUSTMENT[scenario.id] ?? 0;
+  season.flags.turnaroundRulesVersion = rulesVersion;
+  if (rulesVersion === HISTORIC_TURNAROUND_RULES_VERSION) {
+    season.flags.turnaroundDifficultyVersion = "turnaround-difficulty-v1";
+    season.flags.turnaroundStrengthAdjustment = TURNAROUND_STRENGTH_ADJUSTMENT[scenario.id] ?? 0;
+  }
   season.flags.turnaroundSeed = seed;
   season.flags.historicalRosterScenarioId = definition.scenarioId;
   season.flags.historicalRosterConvention = definition.convention;
@@ -121,9 +130,14 @@ export function isPublishableHistoricScenario(scenario: HistoricTurnaroundScenar
   );
 }
 
+export function isSupportedHistoricTurnaroundRulesVersion(value: string): value is HistoricTurnaroundRulesVersion {
+  return HISTORIC_TURNAROUND_RULES_VERSIONS.some((version) => version === value);
+}
+
 export function historicScenarioForDate(
   date: Date,
   scenarios: HistoricTurnaroundScenario[],
+  rulesVersion: HistoricTurnaroundRulesVersion = HISTORIC_TURNAROUND_RULES_VERSION,
 ): { scenario: HistoricTurnaroundScenario; seed: number; challengeNumber: number } {
   const publishable = scenarios.filter(isPublishableHistoricScenario);
   if (!publishable.length) throw new Error("No verified historic turnaround scenarios are available.");
@@ -134,7 +148,7 @@ export function historicScenarioForDate(
   return {
     scenario,
     challengeNumber,
-    seed: hashSeed(HISTORIC_TURNAROUND_RULES_VERSION, scenario.id, scenario.initialStateHash, dateKey),
+    seed: hashSeed(rulesVersion, scenario.id, scenario.initialStateHash, dateKey),
   };
 }
 

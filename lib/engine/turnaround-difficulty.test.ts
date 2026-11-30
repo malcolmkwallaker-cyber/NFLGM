@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
-import { HISTORIC_TURNAROUND_RULES_VERSION, createHistoricTurnaroundSeason, type HistoricTurnaroundScenario } from "@/lib/engine/historic-turnaround";
-import { applyAction, simulateUntil, suggestAction, suggestedCuts, teamRecord, weekMatchup } from "@/lib/engine/season";
+import { HISTORIC_TURNAROUND_RULES_VERSION, LEGACY_HISTORIC_TURNAROUND_RULES_VERSION, createHistoricTurnaroundSeason, type HistoricTurnaroundScenario } from "@/lib/engine/historic-turnaround";
+import { applyAction, simulateUntil, suggestAction, teamRecord, weekMatchup } from "@/lib/engine/season";
 import { teamRatings } from "@/lib/engine/ratings";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 
@@ -54,7 +54,9 @@ function runPolicy(scenario: HistoricTurnaroundScenario, seed: number, policy: "
       continue;
     }
     if (state.phase === "camp") {
-      state = applyAction(state, { type: "camp", cutIds: suggestedCuts(state) });
+      const action = suggestAction(state);
+      if (!action) throw new Error("No deterministic camp completion is available");
+      state = applyAction(state, action);
       continue;
     }
     const action = suggestAction(state);
@@ -85,11 +87,11 @@ describe("Turnaround difficulty calibration", () => {
     expect(rows).toEqual([
       { id: "det-2008", target: 6, min: 2, max: 11, mean: 7.9 },
       { id: "cle-2017", target: 6, min: 2, max: 15, mean: 8.3 },
-      { id: "cle-2019", target: 10, min: 7, max: 14, mean: 10.1 },
-      { id: "tb-1976", target: 4, min: 1, max: 9, mean: 4.8 },
+      { id: "cle-2019", target: 10, min: 7, max: 14, mean: 10 },
+      { id: "tb-1976", target: 4, min: 1, max: 9, mean: 4.9 },
       { id: "phi-2011", target: 11, min: 10, max: 16, mean: 12.5 },
       { id: "dal-2010", target: 10, min: 11, max: 16, mean: 13.5 },
-      { id: "den-2022", target: 10, min: 9, max: 13, mean: 11.2 },
+      { id: "den-2022", target: 10, min: 9, max: 13, mean: 11.1 },
       { id: "hou-2013", target: 8, min: 8, max: 14, mean: 11.8 },
     ]);
   }, 20_000);
@@ -111,10 +113,10 @@ describe("Turnaround difficulty calibration", () => {
       };
     });
     expect(rows).toEqual([
-      { id: "det-2008", target: 6, passive: [1, 6.2, 10, 9], deliberate: [2, 7.4, 12, 10] },
-      { id: "cle-2017", target: 6, passive: [2, 6.5, 12, 8], deliberate: [2, 7.8, 14, 10] },
-      { id: "cle-2019", target: 10, passive: [7, 10.2, 14, 8], deliberate: [8, 11.4, 14, 10] },
-      { id: "tb-1976", target: 4, passive: [1, 4, 8, 7], deliberate: [2, 5.6, 10, 9] },
+      { id: "det-2008", target: 6, passive: [1, 6.3, 10, 9], deliberate: [2, 7.4, 12, 10] },
+      { id: "cle-2017", target: 6, passive: [2, 6.4, 12, 8], deliberate: [2, 7.8, 14, 10] },
+      { id: "cle-2019", target: 10, passive: [7, 10, 13, 8], deliberate: [8, 11.4, 14, 10] },
+      { id: "tb-1976", target: 4, passive: [1, 3.9, 8, 7], deliberate: [2, 5.6, 10, 9] },
       { id: "phi-2011", target: 11, passive: [9, 11.8, 15, 8], deliberate: [10, 12.6, 16, 10] },
       { id: "dal-2010", target: 10, passive: [7, 10, 12, 7], deliberate: [7, 10.6, 12, 9] },
       { id: "den-2022", target: 10, passive: [6, 10.3, 12, 8], deliberate: [9, 11.1, 13, 10] },
@@ -128,17 +130,20 @@ describe("Turnaround difficulty calibration", () => {
     expect(current.flags.turnaroundRulesVersion).toBe(HISTORIC_TURNAROUND_RULES_VERSION);
     expect(current.flags.turnaroundDifficultyVersion).toBe("turnaround-difficulty-v1");
 
-    const legacy = structuredClone(current);
-    legacy.flags.turnaroundRulesVersion = "historic-turnaround-v2-original-rosters";
-    delete legacy.flags.turnaroundDifficultyVersion;
-    delete legacy.flags.turnaroundStrengthAdjustment;
+    const legacy = createHistoricTurnaroundSeason(
+      scenario,
+      "Version Audit",
+      201000,
+      "2026-11-05",
+      LEGACY_HISTORIC_TURNAROUND_RULES_VERSION,
+    );
     const legacyRatings = teamRatings(legacy, legacy.teamId);
     const profile = freshProfile("Version Audit");
     profile.active = "season";
     profile.season = legacy;
     const migrated = migrateProfile(profile).season!;
 
-    expect(migrated.flags.turnaroundRulesVersion).toBe("historic-turnaround-v2-original-rosters");
+    expect(migrated.flags.turnaroundRulesVersion).toBe(LEGACY_HISTORIC_TURNAROUND_RULES_VERSION);
     expect(migrated.flags.turnaroundDifficultyVersion).toBeUndefined();
     expect(teamRatings(migrated, migrated.teamId)).toEqual(legacyRatings);
     expect(teamRatings(current, current.teamId).off).toBeLessThan(legacyRatings.off);

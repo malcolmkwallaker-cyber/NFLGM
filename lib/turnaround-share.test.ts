@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
-import { HISTORIC_TURNAROUND_RULES_VERSION, historicScenarioForDate } from "@/lib/engine/historic-turnaround";
+import { HISTORIC_TURNAROUND_RULES_VERSION, LEGACY_HISTORIC_TURNAROUND_RULES_VERSION, historicScenarioForDate, type HistoricTurnaroundRulesVersion } from "@/lib/engine/historic-turnaround";
 import { decodeTurnaroundChallenge, encodeTurnaroundChallenge, turnaroundChallengePath } from "@/lib/turnaround-share";
 
-function approved(date: string) {
-  const board = historicScenarioForDate(new Date(`${date}T12:00:00Z`), HISTORIC_TURNAROUNDS);
-  return { date, scenarioId: board.scenario.id, rulesVersion: HISTORIC_TURNAROUND_RULES_VERSION, seed: board.seed };
+function approved(date: string, rulesVersion: HistoricTurnaroundRulesVersion = HISTORIC_TURNAROUND_RULES_VERSION) {
+  const board = historicScenarioForDate(new Date(`${date}T12:00:00Z`), HISTORIC_TURNAROUNDS, rulesVersion);
+  return { date, scenarioId: board.scenario.id, rulesVersion, seed: board.seed };
 }
 
 describe("Turnaround challenge links", () => {
@@ -23,9 +23,29 @@ describe("Turnaround challenge links", () => {
     expect(decodeTurnaroundChallenge(`${code}x`, "2026-11-30").status).toBe("invalid");
     expect(decodeTurnaroundChallenge(encodeTurnaroundChallenge({ ...challenge, seed: challenge.seed + 1 }), "2026-11-30").status).toBe("invalid");
     expect(decodeTurnaroundChallenge(encodeTurnaroundChallenge({ ...challenge, scenarioId: challenge.scenarioId === "det-2008" ? "cle-2017" : "det-2008" }), "2026-11-30").status).toBe("invalid");
-    expect(decodeTurnaroundChallenge(encodeTurnaroundChallenge({ ...challenge, rulesVersion: "old-rules" }), "2026-11-30").status).toBe("invalid");
+    expect(decodeTurnaroundChallenge(encodeTurnaroundChallenge({ ...challenge, rulesVersion: "old-rules" as never }), "2026-11-30").status).toBe("invalid");
     expect(decodeTurnaroundChallenge(encodeTurnaroundChallenge({ ...challenge, date: "2026-99-99" }), "2026-11-30").status).toBe("invalid");
     const future = approved("2026-12-01");
     expect(decodeTurnaroundChallenge(encodeTurnaroundChallenge(future), "2026-11-30").status).toBe("invalid");
+  });
+
+  it("continues to resolve the exact published v2 board without mixing it into v3", () => {
+    const legacy = approved("2026-11-30", LEGACY_HISTORIC_TURNAROUND_RULES_VERSION);
+    const current = approved("2026-11-30");
+    expect(legacy).toEqual({
+      date: "2026-11-30",
+      scenarioId: "den-2022",
+      rulesVersion: LEGACY_HISTORIC_TURNAROUND_RULES_VERSION,
+      seed: 2469574695,
+    });
+    expect(current).toEqual({
+      date: "2026-11-30",
+      scenarioId: "den-2022",
+      rulesVersion: HISTORIC_TURNAROUND_RULES_VERSION,
+      seed: 2112542067,
+    });
+    expect(decodeTurnaroundChallenge(encodeTurnaroundChallenge(legacy), "2026-11-30"))
+      .toMatchObject({ status: "accepted", challenge: legacy });
+    expect(turnaroundChallengePath(legacy)).not.toBe(turnaroundChallengePath(current));
   });
 });
