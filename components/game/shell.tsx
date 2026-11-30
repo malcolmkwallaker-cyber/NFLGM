@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "cn";
 import { Volume2, VolumeX } from "lucide-react";
 import { AnalyticsListener } from "@/components/analytics-listener";
@@ -58,7 +58,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ? "/career"
           : "/season"
     : path;
-  const headerCollapsed = useSyncExternalStore(subscribeScroll, scrollSnapshot, () => false);
+  const headerCollapsed = useCollapsedHeader();
 
   return (
     <div className="flex min-h-full flex-col">
@@ -180,11 +180,13 @@ function DesktopMenu({ label, links, path }: { label: string; links: readonly { 
   );
 }
 
-function subscribeScroll(listener: () => void) {
-  window.addEventListener("scroll", listener, { passive: true });
-  return () => window.removeEventListener("scroll", listener);
-}
-
-function scrollSnapshot() {
-  return window.scrollY > 48;
+function useCollapsedHeader() {
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const update = () => setCollapsed((current) => current ? window.scrollY >= 24 : window.scrollY > 64);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  return collapsed;
 }
