@@ -3,7 +3,7 @@ import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
 import { challengeForDate, challengeIdForDate } from "@/lib/engine/daily";
 
 const AUTHORED_IDS = Array.from({ length: 20 }, (_, index) => `fictional-${String(index + 39).padStart(3, "0")}`);
-const NEXT_AUTHORED_IDS = ["fictional-059", "fictional-060", "fictional-061"];
+const NEXT_AUTHORED_IDS = ["fictional-059", "fictional-060", "fictional-061", "fictional-062", "fictional-063", "fictional-064", "fictional-065", "fictional-067", "fictional-068"];
 
 describe("reviewed future Daily content", () => {
   it("keeps the authored batch on unserved December dates without moving IDs", () => {
@@ -38,6 +38,10 @@ describe("reviewed future Daily content", () => {
     expect(challengeIdForDate(new Date("2026-12-22T12:00:00Z"))).toBe("fictional-060");
     expect(challengeIdForDate(new Date("2026-12-23T12:00:00Z"))).toBe("fictional-061");
     expect(challengeIdForDate(new Date("2026-12-24T00:00:00Z"))).toBe("fictional-062");
+    expect(challengeIdForDate(new Date("2026-12-27T12:00:00Z"))).toBe("fictional-065");
+    expect(challengeIdForDate(new Date("2026-12-28T12:00:00Z"))).toBe("fictional-066");
+    expect(challengeIdForDate(new Date("2026-12-29T12:00:00Z"))).toBe("fictional-067");
+    expect(challengeIdForDate(new Date("2026-12-30T12:00:00Z"))).toBe("fictional-068");
   });
 
   it("does not rewrite already-served fictional boards or the existing pilot", () => {
