@@ -9,7 +9,7 @@ import { TeamMark } from "@/components/game/team-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { capSpace, committedPayroll, marketAsk, offerYears, salaryScale } from "@/lib/engine/cap";
+import { capSpace, committedPayroll, financialLimitLabel, financialRoomLabel, marketAsk, offerYears, salaryScale, usesSimulatedTeamBudget } from "@/lib/engine/cap";
 import { ROLE_LABEL } from "@/lib/data/staff";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
@@ -130,9 +130,9 @@ export function Desk() {
             </p>
             {["camp", "regular", "playoffs"].includes(season.phase) ? (
               <dl aria-label="Team cap" className="mt-2 grid grid-cols-3 gap-2 text-[10px] sm:mt-3 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2 sm:text-xs">
-                <div><dt className="text-muted-foreground">{season.capMode === "hard" ? "Cap limit" : "Payroll guide"}</dt><dd>{money(season.capLimit)}</dd></div>
+                <div><dt className="text-muted-foreground">{financialLimitLabel(season)}</dt><dd>{money(season.capLimit)}</dd></div>
                 <div><dt className="text-muted-foreground">Committed payroll</dt><dd>{money(committedPayroll(roster))}</dd></div>
-                <div><dt className="text-muted-foreground">Cap room</dt><dd>{money(space)}</dd></div>
+                <div><dt className="text-muted-foreground">{financialRoomLabel(season)}</dt><dd>{money(space)}</dd></div>
               </dl>
             ) : null}
           </div>
@@ -391,7 +391,7 @@ function Cap({ season, roster, space }: { season: SeasonState; roster: Player[];
   const { dispatch } = useGame();
   const [cutReviewId, setCutReviewId] = useState<string | null>(null);
   const cutReview = roster.find((player) => player.id === cutReviewId);
-  const label = season.capMode === "payroll" ? "payroll room" : "cap space";
+  const label = financialRoomLabel(season);
   const expiring = roster.filter((player) => player.years <= 0);
   const modeledRetention = Math.round(expiring.reduce((total, player) => total + marketAsk(player, salaryScale(season.capLimit)) * 0.95, 0) * 10) / 10;
   return (
@@ -403,7 +403,7 @@ function Cap({ season, roster, space }: { season: SeasonState; roster: Player[];
         </p>
       </div>
       <p className="text-sm text-muted-foreground">
-        Limit {money(season.capLimit)}. Current-year dead money {money(season.deadMoney)}. Pushed into next year {money(season.futureDead)}.
+        {financialLimitLabel(season)} {money(season.capLimit)}. Current-year dead money {money(season.deadMoney)}. Pushed into next year {money(season.futureDead)}.
       </p>
       <details className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-muted-foreground">
         <summary className="cursor-pointer font-medium text-foreground">How cap accounting works</summary>
@@ -411,11 +411,13 @@ function Cap({ season, roster, space }: { season: SeasonState; roster: Player[];
           <p>
             {season.capMode === "hard"
               ? "Only active contracts and current dead money count. Expired deals use no room until you re-sign or tag them. Current dead money clears at rollover; restructure money becomes next year's dead charge."
-              : "This is a historical payroll guide: overspending is allowed, but the owner will penalize it."}
+              : usesSimulatedTeamBudget(season)
+                ? "Simulated team budget: 2010 had no NFL salary cap. This modeled spending target is not a historical league limit; overspending is allowed, but the owner will penalize it."
+                : "This is a historical payroll guide: overspending is allowed, but the owner will penalize it."}
           </p>
           {season.mode === "historical" || season.flags.historicalRosterScenarioId ? (
             <p>
-              Starting dead money is a modeled gameplay input with no claimed historical transaction origin. The cap and contract economy use modeled values scaled to the displayed scenario cap or payroll guide; they are not verified historical accounting.
+              Starting dead money is a modeled gameplay input with no claimed historical transaction origin. The contract economy uses modeled values scaled to the displayed cap, payroll guide, or simulated team budget; it is not verified historical accounting.
             </p>
           ) : null}
         </div>

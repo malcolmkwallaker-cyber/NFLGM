@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { capHealth, capSpace } from "@/lib/engine/cap";
+import { capHealth, capSpace, usesSimulatedTeamBudget } from "@/lib/engine/cap";
 import { FIRING_THRESHOLD } from "@/lib/engine/season";
 import { formatMoney } from "@/lib/format";
 import type { SeasonState } from "@/lib/types";
@@ -31,6 +31,7 @@ function Bar({ label, shortLabel, value, hint }: { label: string; shortLabel?: s
 }
 
 export function Meters({ season }: { season: SeasonState }) {
+  const budgetMode = usesSimulatedTeamBudget(season);
   const health = capHealth(season);
   const space = capSpace(season);
   const owner = Math.round(season.meters.owner);
@@ -40,14 +41,14 @@ export function Meters({ season }: { season: SeasonState }) {
   const previous = useRef({ owner, fans, locker, cap });
   const [announcement, setAnnouncement] = useState("");
   useEffect(() => {
-    const labels = { owner: "Owner", fans: "Fans", locker: "Locker", cap: "Cap flexibility" } as const;
+    const labels = { owner: "Owner", fans: "Fans", locker: "Locker", cap: budgetMode ? "Budget flexibility" : "Cap flexibility" } as const;
     const current = { owner, fans, locker, cap };
     const changes = (Object.keys(current) as Array<keyof typeof current>)
       .filter((key) => previous.current[key] !== current[key])
       .map((key) => `${labels[key]} ${previous.current[key]} to ${current[key]}`);
     if (changes.length) setAnnouncement(changes.join(". "));
     previous.current = current;
-  }, [cap, fans, locker, owner]);
+  }, [budgetMode, cap, fans, locker, owner]);
   const capHint = season.capMode === "hard" && space < -0.05
     ? `Over the hard cap by ${formatMoney(Math.abs(space))} · clear the deficit before opening the season · ${formatMoney(season.deadMoney)} current dead`
     : `${formatMoney(space)} room · ${formatMoney(season.deadMoney)} current dead${season.futureDead ? ` · ${formatMoney(season.futureDead)} pushed to next year` : ""}`;
@@ -66,7 +67,14 @@ export function Meters({ season }: { season: SeasonState }) {
       />
       <Bar label="Fans" shortLabel="Fans" value={season.meters.fans} />
       <Bar label="Locker" shortLabel="Locker" value={season.meters.locker} />
-      <Bar label="Cap flexibility" shortLabel="Cap" value={health} hint={season.capMode === "payroll" ? `Payroll guide · ${capHint}` : capHint} />
+      <Bar
+        label={budgetMode ? "Budget flexibility" : "Cap flexibility"}
+        shortLabel={budgetMode ? "Budget" : "Cap"}
+        value={health}
+        hint={season.capMode === "payroll"
+          ? `${budgetMode ? "Simulated team budget" : "Payroll guide"} · ${capHint}`
+          : capHint}
+      />
     </div>
   );
 }

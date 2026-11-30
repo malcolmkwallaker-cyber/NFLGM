@@ -2,7 +2,7 @@ import rosterFile from "@/lib/data/rosters.json";
 import { TEAMS, teamById, teamLabel } from "@/lib/data/teams";
 import { historicalById } from "@/lib/data/historical";
 import { staffMarket } from "@/lib/data/staff";
-import { capHealth, capSpace, committedPayroll, marketAsk, offerYears, payroll, salaryScale } from "@/lib/engine/cap";
+import { capHealth, capSpace, committedPayroll, financialLimitLabel, marketAsk, offerYears, payroll, salaryScale } from "@/lib/engine/cap";
 import { makeHeadlines, resultHeadlines } from "@/lib/engine/headlines";
 import { recordUserPlayerStats } from "@/lib/engine/player-stats";
 import { interpretFreeText } from "@/lib/engine/keywords";
@@ -575,7 +575,7 @@ function openCap(state: SeasonState) {
   state.headlines = makeHeadlines(state, space >= 0 ? "neutral" : "negative", {
     beat: space >= 0 ? `The cap sheet has ${formatMoney(space)} of room before anyone is signed.` : `The cap sheet is ${formatMoney(space)}. Something has to give before free agency.`,
     national: "Cap day is not content. It is still how GMs get fired in March.",
-    analytics: `Under-contract charges ${committedPayroll(yourRoster(state)).toFixed(1)} plus ${state.deadMoney.toFixed(1)} dead against a ${state.capLimit.toFixed(1)} ${state.capMode === "payroll" ? "payroll guide" : "cap"}. Expired deals are not charged unless renewed.`,
+    analytics: `Under-contract charges ${committedPayroll(yourRoster(state)).toFixed(1)} plus ${state.deadMoney.toFixed(1)} dead against a ${state.capLimit.toFixed(1)} ${financialLimitLabel(state).toLowerCase()}. Expired deals are not charged unless renewed.`,
   });
 }
 

@@ -27,6 +27,20 @@ export function capHealth(state: SeasonState): number {
   return Math.round(clamp(health, 0, 100));
 }
 
+export function usesSimulatedTeamBudget(state: SeasonState): boolean {
+  return state.flags.financialModel === "simulated-team-budget";
+}
+
+export function financialLimitLabel(state: SeasonState): string {
+  if (usesSimulatedTeamBudget(state)) return "Simulated team budget";
+  return state.capMode === "hard" ? "Cap limit" : "Payroll guide";
+}
+
+export function financialRoomLabel(state: SeasonState): string {
+  if (usesSimulatedTeamBudget(state)) return "budget room";
+  return state.capMode === "hard" ? "cap space" : "payroll room";
+}
+
 const MULT: Record<string, number> = {
   QB: 1.7,
   EDGE: 1.15,
@@ -40,6 +54,35 @@ const MULT: Record<string, number> = {
   RB: 0.52,
   K: 0.22,
 };
+
+const HISTORICAL_POSITION_MULTIPLIER: Record<string, number> = {
+  QB: 1.42,
+  EDGE: 1.2,
+  WR: 1.08,
+  OL: 1.04,
+  CB: 1.02,
+  DL: 1,
+  LB: 0.9,
+  S: 0.87,
+  TE: 0.84,
+  RB: 0.7,
+  K: 0.28,
+};
+
+export function modeledHistoricalContract(input: {
+  overall: number;
+  age: number;
+  pos: Player["pos"];
+  season: number;
+  signingYear: number;
+}): number {
+  const ratingBase = Math.max(0.5, (input.overall - 56) * 0.34);
+  const position = HISTORICAL_POSITION_MULTIPLIER[input.pos] ?? 0.9;
+  const age = input.age <= 22 ? 0.58 : input.age <= 24 ? 0.74 : input.age >= 35 ? 0.68 : input.age >= 32 ? 0.84 : 1;
+  const yearsBeforeSeason = clamp(input.season - input.signingYear, 0, 5);
+  const vintage = 1 - yearsBeforeSeason * 0.035;
+  return Math.round(Math.max(0.5, ratingBase * position * age * vintage) * 10) / 10;
+}
 
 export const BASE_CAP_LIMIT = 322;
 

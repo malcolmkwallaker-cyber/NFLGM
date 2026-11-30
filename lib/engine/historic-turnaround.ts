@@ -4,6 +4,8 @@ import { hashSeed } from "@/lib/engine/rng";
 import { createSeason, ownerNote } from "@/lib/engine/season";
 import { teamRatings } from "@/lib/engine/ratings";
 
+export const DALLAS_2010_MODELED_BUDGET = 225;
+
 export const HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v2-original-rosters";
 export const HISTORIC_TURNAROUND_EPOCH = Date.UTC(2026, 9, 23);
 
@@ -55,6 +57,12 @@ export function createHistoricTurnaroundSeason(
       .map((teamId) => [teamId, teamRatings(season, teamId)]),
   );
   season.teams[scenario.teamId].roster = structuredClone(definition.roster);
+  if (scenario.id === "dal-2010") {
+    season.capMode = "payroll";
+    season.capLimit = DALLAS_2010_MODELED_BUDGET;
+    season.flags.financialModel = "simulated-team-budget";
+    season.flags.financialModelVersion = "turnaround-economy-v1";
+  }
   if (scenario.season < 2020) {
     season.directory = season.directory.map((team) => team.id === "WAS" ? { ...team, name: "Redskins" } : team);
   }
