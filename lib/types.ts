@@ -293,6 +293,7 @@ export interface SeasonState {
   statsTrackingStartedWeek?: number;
   decisions: { week: number; title: string; choice: string; log: string; swing: number }[];
   headlines: Headline[];
+  resultHeadlineHistory?: string[];
   activeDecision: Decision | null;
   ripples: { week: number; decision: Decision }[];
   playoff: PlayoffState | null;

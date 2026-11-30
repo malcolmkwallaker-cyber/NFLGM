@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { capSpace, committedPayroll, financialLimitLabel, financialRoomLabel, marketAsk, offerYears, salaryScale, usesSimulatedTeamBudget } from "@/lib/engine/cap";
 import { ROLE_LABEL } from "@/lib/data/staff";
+import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
 import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
@@ -62,6 +63,38 @@ const PHASE_TITLE: Record<Phase, string> = {
 
 function money(value: number) {
   return formatMoney(value);
+}
+
+export function seasonMilestone(season: SeasonState): { title: string; detail: string } | null {
+  const record = teamRecord(season, season.teamId);
+  const scenarioId = typeof season.flags.turnaroundScenarioId === "string" ? season.flags.turnaroundScenarioId : null;
+  const scenario = scenarioId ? HISTORIC_TURNAROUNDS.find((item) => item.id === scenarioId) : null;
+  if (scenario && record.wins === scenario.objectiveWins) {
+    return {
+      title: "Turnaround target reached",
+      detail: `${record.wins} simulated wins clears the ${scenario.objectiveWins}-win target. The season still has to be finished.`,
+    };
+  }
+  if (season.phase === "playoffs") {
+    return { title: "Playoff berth secured", detail: `${record.wins}-${record.losses} earned a place in the simulated bracket.` };
+  }
+  const winningRecordWins = Math.floor(season.seasonLength / 2) + 1;
+  if (record.wins === winningRecordWins) {
+    return { title: "Winning record secured", detail: `${record.wins} wins guarantees a finish above .500.` };
+  }
+  return null;
+}
+
+function MilestoneBanner({ season }: { season: SeasonState }) {
+  const milestone = seasonMilestone(season);
+  if (!milestone) return null;
+  return (
+    <section className="milestone-flash rounded-xl border border-amber-300/40 bg-amber-300/10 px-4 py-3" role="status" aria-label="Season milestone" data-testid="season-milestone">
+      <p className="text-xs uppercase tracking-[0.18em] text-amber-200">Milestone</p>
+      <p className="font-display text-2xl tracking-wide">{milestone.title}</p>
+      <p className="text-sm text-muted-foreground">{milestone.detail}</p>
+    </section>
+  );
 }
 
 export function Desk() {
@@ -185,6 +218,8 @@ export function Desk() {
           Hot seat: owner confidence is {season.meters.owner}. Another setback can trigger dismissal at 20.
         </p>
       ) : null}
+
+      <MilestoneBanner season={season} />
 
       {season.phase !== "regular" ? <Headlines season={season} /> : null}
 
@@ -1367,13 +1402,19 @@ function Regular({
         <section aria-label="Recent scores">
           <p className="mb-2 text-xs uppercase tracking-[0.16em] text-muted-foreground">Recent scores</p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {recentGames.map((game) => {
+            {recentGames.map((game, index) => {
               const yourScore = game.home === season.teamId ? game.homeScore : game.awayScore;
               const theirScore = game.home === season.teamId ? game.awayScore : game.homeScore;
               const opponentId = game.home === season.teamId ? game.away : game.home;
               const won = yourScore > theirScore;
               return (
-                <div key={`${game.week}-${game.home}`} className={`rounded-xl border p-3 ${won ? "border-emerald-400/30 bg-emerald-400/5" : "border-red-400/30 bg-red-400/5"}`}>
+                <div
+                  key={`${game.week}-${game.home}`}
+                  className={`rounded-xl border p-3 ${index === 0 ? "score-flash" : ""} ${won ? "border-emerald-400/30 bg-emerald-400/5" : "border-red-400/30 bg-red-400/5"}`}
+                  role={index === 0 ? "status" : undefined}
+                  aria-label={index === 0 ? `Latest result, Week ${game.week}, ${won ? "win" : "loss"}, ${yourScore} to ${theirScore}` : undefined}
+                  data-testid={index === 0 ? "latest-score-reveal" : undefined}
+                >
                   <p className="text-xs uppercase tracking-wider text-muted-foreground">Week {game.week} · {won ? "Win" : "Loss"}</p>
                   <p className="mt-1 font-display text-2xl tracking-wide">{yourScore}–{theirScore}</p>
                   <p className="text-xs text-muted-foreground">{game.home === season.teamId ? "vs" : "at"} {teamLabel(teamById(opponentId, season.directory))}</p>
