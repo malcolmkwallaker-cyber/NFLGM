@@ -17,6 +17,7 @@ import type {
   Conf,
   Decision,
   DraftPick,
+  GameResult,
   Identity,
   Player,
   PlayoffRound,
@@ -2554,9 +2555,10 @@ function doPlayWeek(state: SeasonState): SeasonState {
   } | null = null;
   for (const game of games) {
     const played = simulateMatch(state, game.home, game.away, `w${state.week}`);
-    const result = { week: state.week, round: "regular", ...played };
+    const result: GameResult = { week: state.week, round: "regular", ...played };
+    const playerLeaders = recordUserPlayerStats(state, result, `regular-${state.week}`);
+    if (playerLeaders) result.playerLeaders = playerLeaders;
     state.results.push(result);
-    recordUserPlayerStats(state, result, `regular-${state.week}`);
     applyScore(state, played.home, played.away, played.homeScore, played.awayScore);
     if (game.home === state.teamId || game.away === state.teamId) {
       const won = game.home === state.teamId ? played.homeScore > played.awayScore : played.awayScore > played.homeScore;
@@ -2822,9 +2824,10 @@ function doPlayoff(state: SeasonState): SeasonState {
   for (const game of playoff.pending) {
     const before = { ...state.meters };
     const played = simulateMatch(state, game.home, game.away, game.id);
-    const result = { week: 0, round: game.round, ...played };
+    const result: GameResult = { week: 0, round: game.round, ...played };
+    const playerLeaders = recordUserPlayerStats(state, result, game.id);
+    if (playerLeaders) result.playerLeaders = playerLeaders;
     state.results.push(result);
-    recordUserPlayerStats(state, result, game.id);
     const winner = played.homeScore > played.awayScore ? played.home : played.away;
     const loser = winner === played.home ? played.away : played.home;
     if (state.teamId === winner) bump(state, 6, 5, 2);
@@ -2926,9 +2929,10 @@ function simRemainingBracket(state: SeasonState) {
     for (const game of state.playoff.pending) {
       if (state.results.some((r) => r.round === game.round && r.home === game.home && r.away === game.away)) continue;
       const played = simulateMatch(state, game.home, game.away, game.id);
-      const result = { week: 0, round: game.round, ...played };
+      const result: GameResult = { week: 0, round: game.round, ...played };
+      const playerLeaders = recordUserPlayerStats(state, result, game.id);
+      if (playerLeaders) result.playerLeaders = playerLeaders;
       state.results.push(result);
-      recordUserPlayerStats(state, result, game.id);
     }
     const before = state.playoff.round;
     advanceBracket(state);

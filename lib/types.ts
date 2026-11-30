@@ -108,6 +108,17 @@ export interface GameResult {
   away: string;
   homeScore: number;
   awayScore: number;
+  playerLeaders?: GamePlayerLeaders;
+}
+
+export interface GamePlayerLeaders {
+  version: 1;
+  teamId: string;
+  teamTotals: { points: number; touchdowns: number; fieldGoals: number; otherPoints: number; passYards: number; rushYards: number; tackles: number; sacks: number; defensiveInterceptions: number };
+  passer?: { playerId: string; name: string; pos: Pos; completions: number; attempts: number; yards: number; touchdowns: number; interceptions: number };
+  rusher?: { playerId: string; name: string; pos: Pos; attempts: number; yards: number; touchdowns: number };
+  receiver?: { playerId: string; name: string; pos: Pos; receptions: number; targets: number; yards: number; touchdowns: number };
+  defender?: { playerId: string; name: string; pos: Pos; tackles: number; sacks: number; interceptions: number };
 }
 
 export interface PlayerSeasonStats {

@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
 import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
-import type { Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
+import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
 import { titledGmName } from "@/lib/gm-name";
@@ -23,6 +23,7 @@ import { PhaseNavigation } from "@/components/game/phase-navigation";
 import { phaseNavigationMarker, samePhaseMarker } from "@/lib/phase-navigation";
 
 const ROLES: StaffRole[] = ["hc", "oc", "dc", "scout"];
+const DEPTH_POSITIONS: Pos[] = ["QB", "RB", "WR", "TE", "OL", "EDGE", "DL", "LB", "CB", "S", "K"];
 
 function signed(value: number): string {
   return value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "0";
@@ -68,6 +69,7 @@ export function Desk() {
   const { season, ready, interactionLocked, error, clearError, dispatch, profile, advanceYear, openJobOffers, acceptJob, retire } = game;
   const [note, setNote] = useState("");
   const [shopId, setShopId] = useState("");
+  const [rosterView, setRosterView] = useState<"depth" | "division">("depth");
   const phasePanelRef = useRef<HTMLElement>(null);
   const previousMarkerRef = useRef<ReturnType<typeof phaseNavigationMarker> | null>(null);
 
@@ -266,42 +268,82 @@ export function Desk() {
         </Button>
       ) : null}
 
-      <details className="rounded-xl border border-white/10 bg-card px-4 py-3">
-        <summary className="cursor-pointer text-sm">Roster and the division</summary>
-        <div className="mt-3 grid gap-4 md:grid-cols-2">
-          <ul className="space-y-1 text-sm">
-            {roster.slice(0, 18).map((player) => (
-              <li key={player.id} className="flex justify-between gap-3">
-                <span className={player.injured ? "text-red-300" : ""}>
-                  {player.pos} {player.name}
-                  {playerAvailabilityLabel(season, player) ? ` · ${playerAvailabilityLabel(season, player)}` : ""}
-                </span>
-                <span className="text-muted-foreground">
-                  {playerRatingLabel(season, player)} · {money(player.cap)} · {playerContractLabel(season, player)}
-                </span>
-              </li>
-            ))}
-            <li className="pt-2 text-xs text-muted-foreground">
-              Showing the top {Math.min(18, roster.length)} of {roster.length} players by the grade currently visible.
-              {" "}<Link className="text-primary underline-offset-4 hover:underline" href="/stats">See the full roster and contracts.</Link>
-            </li>
-          </ul>
-          <ul className="space-y-1 text-sm">
-            {divisionTable(season).map((row) => (
-              <li key={row.id} className="flex justify-between">
-                <span className={row.id === season.teamId ? "text-primary" : ""}>
-                  {row.abbr} {row.name}
-                </span>
-                <span className="text-muted-foreground">
-                  {row.wins}-{row.losses}
-                </span>
-              </li>
-            ))}
-          </ul>
+      <RecentBoxScores season={season} />
+
+      <details className="rounded-xl border border-white/10 bg-card px-4 py-3" data-testid="full-roster-depth-chart">
+        <summary className="cursor-pointer text-sm font-medium">Full roster, depth chart and division</summary>
+        <div className="mt-3 flex gap-2" role="tablist" aria-label="Roster information">
+          <Button id="depth-tab" role="tab" aria-selected={rosterView === "depth"} aria-controls="depth-panel" variant={rosterView === "depth" ? "default" : "outline"} onClick={() => setRosterView("depth")} onKeyDown={(event) => {
+            if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); setRosterView("division"); document.getElementById("division-tab")?.focus(); }
+          }}>Depth chart</Button>
+          <Button id="division-tab" role="tab" aria-selected={rosterView === "division"} aria-controls="division-panel" variant={rosterView === "division" ? "default" : "outline"} onClick={() => setRosterView("division")} onKeyDown={(event) => {
+            if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); setRosterView("depth"); document.getElementById("depth-tab")?.focus(); }
+          }}>Division</Button>
         </div>
+        {rosterView === "depth" ? (
+          <div id="depth-panel" role="tabpanel" aria-labelledby="depth-tab" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {DEPTH_POSITIONS.map((position) => {
+              const players = roster.filter((player) => player.pos === position);
+              if (!players.length) return null;
+              return <section key={position} className="rounded-lg border border-white/10 bg-black/20 p-3" aria-labelledby={`depth-${position}`}>
+                <h3 id={`depth-${position}`} className="text-xs uppercase tracking-[0.16em] text-primary">{position} · {players.length}</h3>
+                <ol className="mt-2 space-y-2">
+                  {players.map((player, index) => <li key={player.id} className="text-sm">
+                    <p className={player.injured ? "text-red-300" : ""}>{index + 1}. {player.name}{playerAvailabilityLabel(season, player) ? ` · ${playerAvailabilityLabel(season, player)}` : ""}</p>
+                    <p className="text-xs text-muted-foreground">{playerRatingLabel(season, player)} · {money(player.cap)} · {playerContractLabel(season, player)}</p>
+                  </li>)}
+                </ol>
+              </section>;
+            })}
+            <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">All {roster.length} players in the current save are shown by position and the grade currently visible. <Link className="text-primary underline-offset-4 hover:underline" href="/stats">Open full season statistics and contract outlook.</Link></p>
+          </div>
+        ) : (
+          <div id="division-panel" role="tabpanel" aria-labelledby="division-tab" className="mt-4">
+            <ul className="max-w-md space-y-2 text-sm">
+              {divisionTable(season).map((row) => <li key={row.id} className="flex justify-between gap-3 rounded-lg border border-white/10 bg-black/20 px-3 py-2"><span className={row.id === season.teamId ? "text-primary" : ""}>{row.abbr} {row.name}</span><span className="text-muted-foreground">{row.wins}-{row.losses}</span></li>)}
+            </ul>
+          </div>
+        )}
       </details>
     </div>
   );
+}
+
+function RecentBoxScores({ season }: { season: SeasonState }) {
+  const games = season.results.filter((game) => game.home === season.teamId || game.away === season.teamId).slice(-3).reverse();
+  if (!games.length) return null;
+  return (
+    <details className="rounded-xl border border-white/10 bg-card px-4 py-3" data-testid="recent-box-scores">
+      <summary className="cursor-pointer text-sm font-medium">Recent short box scores ({games.length})</summary>
+      <p className="mt-2 text-xs text-muted-foreground">Player leaders are deterministic modeled lines recorded with that game—not official statistics or season-total estimates.</p>
+      <div className="mt-3 grid gap-3 lg:grid-cols-3">
+        {games.map((game) => <BoxScore key={`${game.round}-${game.week}-${game.home}-${game.away}`} season={season} game={game} />)}
+      </div>
+    </details>
+  );
+}
+
+function BoxScore({ season, game }: { season: SeasonState; game: GameResult }) {
+  const home = teamById(game.home, season.directory);
+  const away = teamById(game.away, season.directory);
+  const leaders = game.playerLeaders?.teamId === season.teamId ? game.playerLeaders : null;
+  const label = game.round === "regular" ? `Week ${game.week}` : formatPlayoffRound(game.round);
+  return (
+    <article className="rounded-lg border border-white/10 bg-black/20 p-3" aria-label={`${label}: ${away.abbr} ${game.awayScore}, ${home.abbr} ${game.homeScore}`}>
+      <p className="text-[10px] uppercase tracking-[0.16em] text-primary">{label}</p>
+      <h3 className="mt-1 font-display text-2xl tracking-wide">{away.abbr} {game.awayScore} · {home.abbr} {game.homeScore}</h3>
+      {leaders ? <dl className="mt-3 space-y-2 text-xs">
+        {leaders.passer ? <Leader label="Pass" name={`${leaders.passer.name} (${leaders.passer.pos})`} line={`${leaders.passer.completions}/${leaders.passer.attempts}, ${leaders.passer.yards} yd, ${leaders.passer.touchdowns} TD, ${leaders.passer.interceptions} INT`} /> : null}
+        {leaders.rusher ? <Leader label="Rush" name={`${leaders.rusher.name} (${leaders.rusher.pos})`} line={`${leaders.rusher.attempts} att, ${leaders.rusher.yards} yd, ${leaders.rusher.touchdowns} TD`} /> : null}
+        {leaders.receiver ? <Leader label="Receive" name={`${leaders.receiver.name} (${leaders.receiver.pos})`} line={`${leaders.receiver.receptions}/${leaders.receiver.targets}, ${leaders.receiver.yards} yd, ${leaders.receiver.touchdowns} TD`} /> : null}
+        {leaders.defender ? <Leader label="Defense" name={`${leaders.defender.name} (${leaders.defender.pos})`} line={`${leaders.defender.tackles} tkl, ${leaders.defender.sacks} sk, ${leaders.defender.interceptions} INT`} /> : null}
+      </dl> : <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Player leaders were not recorded with this legacy game. No season-total line was substituted.</p>}
+    </article>
+  );
+}
+
+function Leader({ label, name, line }: { label: string; name: string; line: string }) {
+  return <div><dt className="font-medium text-foreground">{label} · {name}</dt><dd className="text-muted-foreground">{line}</dd></div>;
 }
 
 function Headlines({ season }: { season: SeasonState }) {

@@ -144,13 +144,28 @@ describe("audit regressions", () => {
     const statLines = Object.values(first.playerStats ?? {});
     expect(statLines.reduce((total, stats) => total + stats.points, 0)).toBe(userPoints);
     expect(statLines.reduce((total, stats) => total + stats.passYards, 0)).toBe(statLines.reduce((total, stats) => total + stats.receivingYards, 0));
+    const gameBoxes = first.results.filter((result) => result.home === "KC" || result.away === "KC");
+    expect(gameBoxes.length).toBeGreaterThanOrEqual(17);
+    expect(gameBoxes.every((result) => result.playerLeaders?.version === 1 && result.playerLeaders.teamId === "KC")).toBe(true);
+    for (const result of gameBoxes) {
+      const box = result.playerLeaders!;
+      const teamScore = result.home === "KC" ? result.homeScore : result.awayScore;
+      expect(box.teamTotals.points).toBe(teamScore);
+      expect(box.teamTotals.touchdowns * 7 + box.teamTotals.fieldGoals * 3 + box.teamTotals.otherPoints).toBe(teamScore);
+      expect(box.teamTotals.passYards).toBe(box.passer?.yards ?? 0);
+      expect(box.rusher?.yards ?? 0).toBeLessThanOrEqual(box.teamTotals.rushYards);
+      expect(box.receiver?.yards ?? 0).toBeLessThanOrEqual(box.teamTotals.passYards);
+      expect(box.defender?.tackles ?? 0).toBeLessThanOrEqual(box.teamTotals.tackles);
+    }
+    expect(replay.results).toEqual(first.results);
 
     const legacy = advanceTo(createSeason({ teamId: "KC", gmName: "Legacy Stats", seed: 302 }), "regular");
     delete legacy.playerStats;
     delete legacy.statsTrackingStartedWeek;
     legacy.results.push({ week: 0, round: "legacy", home: "KC", away: "BUF", homeScore: 20, awayScore: 17 });
     const resumed = simulateUntil(legacy, "recap");
-    expect(resumed.results.some((result) => result.round === "legacy")).toBe(true);
+    expect(resumed.results.find((result) => result.round === "legacy")?.playerLeaders).toBeUndefined();
+    expect(resumed.results.filter((result) => result.round !== "legacy" && (result.home === "KC" || result.away === "KC")).every((result) => result.playerLeaders)).toBe(true);
     expect(resumed.statsTrackingStartedWeek).toBeGreaterThanOrEqual(1);
   });
 
