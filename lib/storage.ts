@@ -78,6 +78,8 @@ export function migrateProfile(profile: Profile): Profile {
     }];
     ensureProspectDetails(season);
     season.restructuredIds ??= [];
+    season.sentPicks ??= [];
+    season.buyProposal ??= null;
     season.franchiseTagUsed ??= false;
     season.faPool ??= [];
     season.faNegotiation ??= null;

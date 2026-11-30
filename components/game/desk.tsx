@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -988,6 +988,22 @@ function Trades({
   setShopId: (id: string) => void;
 }) {
   const { dispatch } = useGame();
+  const [buyBrowse, setBuyBrowse] = useState<"team" | "need">("need");
+  const [buyTeam, setBuyTeam] = useState("");
+  const [buyPosition, setBuyPosition] = useState<Pos | "">(rosterNeedPositions(season)[0] ?? "");
+  const [buyPlayerId, setBuyPlayerId] = useState("");
+  const [buyRound, setBuyRound] = useState(2);
+  const buyTargets = buyTradeTargets(season);
+  const filteredBuyTargets = buyTargets
+    .filter((player) => buyBrowse === "team"
+      ? !buyTeam || buyTradeTargetTeam(season, player.id) === buyTeam
+      : !buyPosition || player.pos === buyPosition)
+    .slice(0, 16);
+  const proposalStatus = buyTradeProposalStatus(season);
+  const proposal = season.buyProposal;
+  const proposalPlayer = proposal
+    ? season.teams[proposal.targetTeamId]?.roster.find((player) => player.id === proposal.targetPlayerId)
+    : null;
   return (
     <section className="space-y-3">
       <h2 className="font-display text-2xl tracking-wide">Three calls, and one name you can shop</h2>
@@ -1069,6 +1085,91 @@ function Trades({
           You used this offseason&apos;s one shop request. Incoming calls remain available, and the shop control resets next season.
         </p>
       )}
+      <section className="rounded-xl border border-primary/30 bg-card p-4" aria-label="Shop for a player">
+        <p className="text-xs uppercase tracking-[0.16em] text-primary">Buy-side call</p>
+        <h3 className="mt-1 font-display text-2xl tracking-wide">Shop for a player</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Browse another team or a position of need. A quote changes no roster or pick ownership. Only the final confirmation can complete an accepted trade.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">
+            Find players by
+            <select data-testid="buy-browse" className="mt-1 h-11 w-full rounded-lg border border-white/10 bg-black/30 px-2" value={buyBrowse} onChange={(event) => { setBuyBrowse(event.target.value === "team" ? "team" : "need"); setBuyPlayerId(""); }}>
+              <option value="need">Position need</option>
+              <option value="team">Team</option>
+            </select>
+          </label>
+          {buyBrowse === "team" ? (
+            <label className="text-sm">
+              Team
+              <select data-testid="buy-team" className="mt-1 h-11 w-full rounded-lg border border-white/10 bg-black/30 px-2" value={buyTeam} onChange={(event) => { setBuyTeam(event.target.value); setBuyPlayerId(""); }}>
+                <option value="">All teams</option>
+                {season.directory.filter((team) => team.id !== season.teamId && buyTargets.some((player) => buyTradeTargetTeam(season, player.id) === team.id)).map((team) => <option key={team.id} value={team.id}>{team.city} {team.name}</option>)}
+              </select>
+            </label>
+          ) : (
+            <label className="text-sm">
+              Position need
+              <select data-testid="buy-need" className="mt-1 h-11 w-full rounded-lg border border-white/10 bg-black/30 px-2" value={buyPosition} onChange={(event) => { setBuyPosition(event.target.value as Pos); setBuyPlayerId(""); }}>
+                {(["QB", "RB", "WR", "TE", "OL", "DL", "EDGE", "LB", "CB", "S"] satisfies Pos[]).map((pos) => <option key={pos} value={pos}>{pos}{rosterNeedPositions(season).includes(pos) ? " · roster need" : ""}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="text-sm">
+            Player
+            <select data-testid="buy-player" className="mt-1 h-11 w-full rounded-lg border border-white/10 bg-black/30 px-2" value={buyPlayerId} onChange={(event) => setBuyPlayerId(event.target.value)}>
+              <option value="">Choose a player…</option>
+              {filteredBuyTargets.map((player) => {
+                const teamId = buyTradeTargetTeam(season, player.id)!;
+                return <option key={`${teamId}-${player.id}`} value={player.id}>{teamById(teamId, season.directory).abbr} · {player.pos} {player.name} · {player.ovr} OVR · {money(player.cap)}</option>;
+              })}
+            </select>
+          </label>
+          <label className="text-sm">
+            Offer your {season.year + 1} pick
+            <select data-testid="buy-round" className="mt-1 h-11 w-full rounded-lg border border-white/10 bg-black/30 px-2" value={buyRound} onChange={(event) => setBuyRound(Number(event.target.value))}>
+              {[1, 2, 3, 4, 5, 6, 7].map((round) => <option key={round} value={round}>Round {round}</option>)}
+            </select>
+          </label>
+        </div>
+        <Button className="mt-3" variant="outline" data-testid="buy-request-quote" disabled={!buyPlayerId} onClick={() => dispatch({ type: "buy-quote", playerId: buyPlayerId, offerRound: buyRound })}>Request trade quote</Button>
+
+        {proposal && proposalStatus ? (
+          <article className="mt-4 rounded-xl border border-white/10 bg-black/20 p-4" data-testid="buy-quote-card">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="font-medium">{teamById(proposal.targetTeamId, season.directory).city}: {proposal.targetName}{proposalPlayer ? ` · ${proposalPlayer.pos} · ${proposalPlayer.ovr} OVR` : ""}</p>
+                <p className="text-xs text-muted-foreground">Your offer: {proposal.offerYear} round {proposal.offerRound}</p>
+              </div>
+              <Badge variant={proposalStatus.stale || !proposalStatus.quote.accepted ? "destructive" : "outline"}>{proposalStatus.stale ? "Requote required" : proposalStatus.quote.accepted ? "Club accepts" : "Club declines"}</Badge>
+            </div>
+            <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <div><dt className="text-muted-foreground">Total value</dt><dd>Pick {proposalStatus.quote.pickValue} · Player {proposalStatus.quote.playerValue}</dd></div>
+              <div><dt className="text-muted-foreground">Cap room</dt><dd>{money(capSpace(season))} → {money(proposalStatus.quote.projectedCapRoom)} ({money(proposalStatus.quote.capRoomChange)})</dd></div>
+            </dl>
+            <p className="mt-3 text-sm" role="status">{proposalStatus.stale ? "The saved terms no longer match the roster, phase, cap, or available pick. Request a fresh quote." : proposalStatus.quote.reason}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {proposalStatus.stale ? (
+                <Button data-testid="buy-requote" onClick={() => dispatch({ type: "buy-quote", playerId: proposal.targetPlayerId, offerRound: proposal.offerRound })}>Requote current terms</Button>
+              ) : proposalStatus.quote.accepted ? (
+                <Dialog>
+                  <DialogTrigger data-testid="buy-review-complete" render={<Button />} >Review final trade</DialogTrigger>
+                  <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" data-testid="buy-confirm-dialog">
+                    <DialogHeader>
+                      <DialogTitle>Complete this trade?</DialogTitle>
+                      <DialogDescription>This final confirmation alone transfers {proposal.targetName} and your {proposal.offerYear} round-{proposal.offerRound} pick.</DialogDescription>
+                    </DialogHeader>
+                    <p className="text-sm">Value: pick {proposal.pickValue}, player {proposal.playerValue}. Cap room becomes {money(proposal.projectedCapRoom)}.</p>
+                    <DialogFooter>
+                      <DialogClose render={<Button variant="outline" />}>Keep negotiating</DialogClose>
+                      <Button data-testid="buy-confirm-complete" onClick={() => dispatch({ type: "buy-complete", signature: proposal.signature })}>Confirm and complete trade</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              ) : null}
+              <Button variant="ghost" onClick={() => dispatch({ type: "buy-cancel" })}>Clear quote</Button>
+            </div>
+          </article>
+        ) : null}
+      </section>
       <Button className="mobile-next-action !h-12 !px-4" data-testid="choice-trade-done" onClick={() => dispatch({ type: "trade-done" })}>
         Close the phones and go to the draft
       </Button>
