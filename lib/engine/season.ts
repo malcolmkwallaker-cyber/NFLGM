@@ -347,7 +347,7 @@ export function createSeason(input: {
     firedReason: null,
     grade: null,
     log: [],
-    flags: { marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1", rookieDevelopmentVersion: 1 },
+    flags: { marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1", rookieDevelopmentVersion: 1, draftGradeVersion: 2 },
     teamMod: 0,
   };
 
@@ -1787,6 +1787,7 @@ function beginDraft(state: SeasonState): SeasonState {
   state.phase = "draft";
   state.buyProposal = null;
   state.prospects = makeProspects(state);
+  if (state.flags.draftGradeVersion === 2) state.draftBoardVersion = 2;
   state.draftPicks = makeDraftOrder(state);
   state.extraPicks = state.extraPicks.filter((pick) => pick.year > state.year || (pick.year === state.year && pick.round >= 4));
   state.draftCursor = 0;
@@ -1825,6 +1826,34 @@ export function prospectCardDetails(prospect: Prospect): { measurable: string; s
 
 export function ensureProspectDetails(state: SeasonState): void {
   state.prospects = state.prospects.map((prospect) => ({ ...prospect, ...prospectCardDetails(prospect) }));
+}
+
+export function scoutGrade(prospect: Prospect): number {
+  return prospect.boardGrade ?? prospect.perceived;
+}
+
+export function draftScoutTier(prospect: Prospect): string {
+  if (prospect.scoutTier) return prospect.scoutTier;
+  const grade = scoutGrade(prospect);
+  if (grade >= 86) return "First-round grade";
+  if (grade >= 68) return "Day-two grade";
+  if (grade >= 51) return "Rotation grade";
+  return "Developmental grade";
+}
+
+function applyDraftGradeCurve(prospects: Prospect[]): Prospect[] {
+  return prospects
+    .map((prospect, index) => {
+      const boardGrade = index < 10
+        ? 95 - index
+        : index < 32
+          ? 84 - Math.floor((index - 10) * 0.8)
+          : index < 70
+            ? 67 - Math.floor((index - 32) * 0.45)
+            : 50 - Math.floor((index - 70) * 0.3);
+      const curved = { ...prospect, boardGrade };
+      return { ...curved, scoutTier: draftScoutTier(curved), blurb: `${curved.pos} · ${curved.college} · scout grade ${boardGrade}` };
+    });
 }
 
 function makeProspects(state: SeasonState): Prospect[] {
@@ -1876,7 +1905,8 @@ function makeProspects(state: SeasonState): Prospect[] {
   prospects.forEach((p) => {
     p.blurb = `${p.pos} · ${p.college} · scout grade ${p.perceived}`;
   });
-  return prospects.sort((a, b) => b.perceived - a.perceived);
+  const sorted = prospects.sort((a, b) => b.perceived - a.perceived);
+  return state.flags.draftGradeVersion === 2 ? applyDraftGradeCurve(sorted) : sorted;
 }
 
 function makeDraftOrder(state: SeasonState): DraftPick[] {
@@ -2013,7 +2043,7 @@ function assignPick(state: SeasonState, pick: DraftPick, prospect: Prospect) {
       years: 4,
       potential: clamp(prospect.trueOvr + (prospect.age <= 22 ? 6 : 3), 60, 99),
       real: false,
-      perceived: prospect.perceived,
+      perceived: scoutGrade(prospect),
       drafted: true,
     };
     team.roster.push(player);
@@ -2095,20 +2125,21 @@ function doDraft(state: SeasonState, action: Extract<Action, { type: "draft" }>)
     state.flags["draft-cap-confirmed-overage"] = overage;
   }
   assignPick(state, pick, prospect);
+  const displayedGrade = scoutGrade(prospect);
   const gap = prospect.trueOvr - prospect.perceived;
   bump(state, 0, gap >= 4 ? 1 : 0, 0);
   pushDecision(
     state,
     "Draft",
     prospect.name,
-    `Round ${pick.round}: ${prospect.name}, ${prospect.pos}. Scout grade ${prospect.perceived}; the full grade reveals at camp.`,
+    `Round ${pick.round}: ${prospect.name}, ${prospect.pos}. Scout grade ${displayedGrade}; the full grade reveals at camp.`,
     gap,
   );
   state.draftCursor += 1;
   state.headlines = makeHeadlines(state, gap >= 0 ? "positive" : "neutral", {
     beat: `${prospect.name} is a ${state.directory.find((t) => t.id === state.teamId)?.name ?? "team"} ${prospect.pos}.`,
     national: gap < -4 ? "The building clapped. The grade may not." : "A clean pick, at least on the card you can see.",
-    analytics: `Scout grade ${prospect.perceived}. The full grade reveals at camp.`,
+    analytics: `Scout grade ${displayedGrade}. The full grade reveals at camp.`,
   });
   advanceCpu(state);
   return state;
@@ -3940,7 +3971,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
     next.seasonLength,
     hashSeed(next.seed, next.year),
   );
-  next.flags = { plan: state.flags.plan ?? "balance", marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1", rookieDevelopmentVersion: 1 };
+  next.flags = { plan: state.flags.plan ?? "balance", marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1", rookieDevelopmentVersion: 1, draftGradeVersion: 2 };
   for (const [id, record] of Object.entries(priorDraftOrder)) {
     next.flags[`draftWins:${id}`] = record.wins;
     next.flags[`draftDiff:${id}`] = record.diff;

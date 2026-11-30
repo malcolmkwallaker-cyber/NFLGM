@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutImpactPreview, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, closeFreeAgencyImpactPreview, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, draftPickImpactPreview, franchiseTagImpactPreview, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffBudgetRemaining, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, usesStaffBudgetAndFit, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutImpactPreview, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, closeFreeAgencyImpactPreview, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, draftPickImpactPreview, draftScoutTier, franchiseTagImpactPreview, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutGrade, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffBudgetRemaining, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, usesStaffBudgetAndFit, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { staffSchemeFit } from "@/lib/engine/ratings";
 import { hasFullAccess } from "@/lib/access";
@@ -1246,7 +1246,7 @@ function Draft({ season }: { season: SeasonState }) {
   const available = season.prospects.filter((prospect) => prospect.perceived > 0 && !season.draftPicks.some((made) => made.prospectId === prospect.id));
   const board = available
     .filter((prospect) => position === "ALL" || prospect.pos === position)
-    .sort((a, b) => draftSort === "position" ? a.pos.localeCompare(b.pos) || b.perceived - a.perceived : b.perceived - a.perceived)
+    .sort((a, b) => draftSort === "position" ? a.pos.localeCompare(b.pos) || scoutGrade(b) - scoutGrade(a) : scoutGrade(b) - scoutGrade(a))
     .slice(0, 8);
   const picked = season.draftPicks.filter((made) => made.prospectName && made.overall < (pick?.overall ?? Number.POSITIVE_INFINITY)).slice(-8);
   const pickImpact = draftPickImpactPreview();
@@ -1311,7 +1311,7 @@ function Draft({ season }: { season: SeasonState }) {
           <ol className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
             {picked.map((made) => {
               const prospect = season.prospects.find((item) => item.id === made.prospectId);
-              return <li key={`${made.overall}-${made.teamId}-${made.prospectId}`}><span className="text-muted-foreground">#{made.overall} {teamById(made.teamId, season.directory).abbr}</span> · {made.prospectName}{prospect ? ` · ${prospect.pos} · ${prospect.perceived}` : ""}</li>;
+              return <li key={`${made.overall}-${made.teamId}-${made.prospectId}`}><span className="text-muted-foreground">#{made.overall} {teamById(made.teamId, season.directory).abbr}</span> · {made.prospectName}{prospect ? ` · ${prospect.pos} · ${scoutGrade(prospect)}` : ""}</li>;
             })}
           </ol>
         </section>
@@ -1391,10 +1391,10 @@ function Draft({ season }: { season: SeasonState }) {
               <span className="font-medium">
                 {prospect.pos} {prospect.name}
               </span>
-              <span className="font-display text-xl text-primary">{prospect.perceived}</span>
+              <span className="font-display text-xl text-primary">{scoutGrade(prospect)}</span>
             </span>
             <span className="mt-1 block text-xs text-muted-foreground">
-              {prospect.college} · age {prospect.age} · scout grade
+              {prospect.college} · age {prospect.age} · {draftScoutTier(prospect)}
             </span>
             <span className="mt-2 block text-sm">{details.measurable} · Strength: {details.strength}</span>
             <span className="mt-1 block text-xs text-muted-foreground">Fit: <strong className="text-foreground">{fit.label}</strong> · {fit.detail}</span>
