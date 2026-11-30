@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useGame } from "@/components/profile";
 import { Meters } from "@/components/game/meters";
@@ -19,6 +19,8 @@ import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
 import { titledGmName } from "@/lib/gm-name";
 import { seasonReport } from "@/lib/season-report";
+import { PhaseNavigation } from "@/components/game/phase-navigation";
+import { phaseNavigationMarker, samePhaseMarker } from "@/lib/phase-navigation";
 
 const ROLES: StaffRole[] = ["hc", "oc", "dc", "scout"];
 
@@ -66,11 +68,26 @@ export function Desk() {
   const { season, ready, interactionLocked, error, clearError, dispatch, profile, advanceYear, openJobOffers, acceptJob, retire } = game;
   const [note, setNote] = useState("");
   const [shopId, setShopId] = useState("");
+  const phasePanelRef = useRef<HTMLElement>(null);
+  const previousMarkerRef = useRef<ReturnType<typeof phaseNavigationMarker> | null>(null);
 
   const cutIds = useMemo(() => {
     if (!season || season.phase !== "camp") return [];
     return season.campCutIds;
   }, [season]);
+  const navigationMarker = season ? phaseNavigationMarker(season) : null;
+
+  useEffect(() => {
+    if (!navigationMarker) return;
+    if (!previousMarkerRef.current) {
+      previousMarkerRef.current = navigationMarker;
+      return;
+    }
+    if (samePhaseMarker(previousMarkerRef.current, navigationMarker)) return;
+    previousMarkerRef.current = navigationMarker;
+    const frame = window.requestAnimationFrame(() => phasePanelRef.current?.focus({ preventScroll: true }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [navigationMarker]);
 
   if (!ready) return <p className="text-sm text-muted-foreground">Pulling the binder…</p>;
   if (!season) {
@@ -112,9 +129,12 @@ export function Desk() {
       : profile.active === "career"
         ? "Career"
         : "Single Season";
+  const currentMarker = navigationMarker ?? phaseNavigationMarker(season);
+  const phaseContext = season.phase === "regular" ? `Week ${season.week}` : currentMarker.step.replaceAll("-", " ");
 
   return (
     <div className={`space-y-4 ${interactionLocked ? "pointer-events-none select-none" : ""}`} aria-busy={interactionLocked}>
+      <PhaseNavigation marker={currentMarker} currentLabel={`${PHASE_TITLE[season.phase]} · ${phaseContext}`} />
       <section className="stadium-panel yard-lines overflow-hidden rounded-2xl border bg-card">
         <div className="flex items-start gap-3 border-b border-white/10 px-3 py-3 sm:px-4 sm:py-4">
           <span className="hidden sm:block"><TeamMark team={team} size="lg" /></span>
@@ -166,53 +186,62 @@ export function Desk() {
         </p>
       ) : null}
 
-      {season.phase === "intro" ? <Intro season={season} note={note} setNote={setNote} /> : null}
-      {season.phase === "staff" ? <Staff season={season} role={role} /> : null}
-      {season.phase === "cap" ? <Cap season={season} roster={roster} space={space} /> : null}
-      {season.phase === "fa" ? <FreeAgency season={season} space={space} /> : null}
-      {season.phase === "trade" ? (
-        <Trades season={season} roster={roster} shopId={shopId} setShopId={setShopId} />
-      ) : null}
-      {season.phase === "draft" ? <Draft season={season} /> : null}
-      {season.phase === "camp" ? (
-        <Camp
-          season={season}
-          roster={roster}
-          cutIds={cutIds}
-          remaining={remaining}
-          campOk={campOk}
-          campCapSpace={campCapSpace}
-          keptQb={keptQb}
-          onToggle={(id) => {
-            const next = cutIds.includes(id) ? cutIds.filter((item) => item !== id) : [...cutIds, id];
-            dispatch({ type: "camp-selection", cutIds: next });
-          }}
-          onSubmit={() => dispatch({ type: "camp", cutIds })}
-          onSuggest={() => dispatch({ type: "camp-selection", cutIds: suggestedCuts(season) })}
-          onClear={() => dispatch({ type: "camp-selection", cutIds: [] })}
-        />
-      ) : null}
-      {season.phase === "regular" ? <Regular season={season} matchup={matchup} roster={roster} /> : null}
+      <section
+        ref={phasePanelRef}
+        tabIndex={-1}
+        data-testid="phase-content"
+        aria-label={`${PHASE_TITLE[season.phase]} · ${phaseContext}`}
+        className="scroll-mt-16 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        {season.phase === "intro" ? <Intro season={season} note={note} setNote={setNote} /> : null}
+        {season.phase === "staff" ? <Staff season={season} role={role} /> : null}
+        {season.phase === "cap" ? <Cap season={season} roster={roster} space={space} /> : null}
+        {season.phase === "fa" ? <FreeAgency season={season} space={space} /> : null}
+        {season.phase === "trade" ? (
+          <Trades season={season} roster={roster} shopId={shopId} setShopId={setShopId} />
+        ) : null}
+        {season.phase === "draft" ? <Draft season={season} /> : null}
+        {season.phase === "camp" ? (
+          <Camp
+            season={season}
+            roster={roster}
+            cutIds={cutIds}
+            remaining={remaining}
+            campOk={campOk}
+            campCapSpace={campCapSpace}
+            keptQb={keptQb}
+            onToggle={(id) => {
+              const next = cutIds.includes(id) ? cutIds.filter((item) => item !== id) : [...cutIds, id];
+              dispatch({ type: "camp-selection", cutIds: next });
+            }}
+            onSubmit={() => dispatch({ type: "camp", cutIds })}
+            onSuggest={() => dispatch({ type: "camp-selection", cutIds: suggestedCuts(season) })}
+            onClear={() => dispatch({ type: "camp-selection", cutIds: [] })}
+          />
+        ) : null}
+        {season.phase === "regular" ? <Regular season={season} matchup={matchup} roster={roster} /> : null}
+        {season.phase === "playoffs" ? <Playoffs season={season} /> : null}
+        {season.phase === "recap" ? (
+          <Recap
+            season={season}
+            fullAccess={hasFullAccess(profile)}
+            career={profile.active === "career"}
+            onNext={advanceYear}
+            onRetire={retire}
+          />
+        ) : null}
+        {season.phase === "fired" ? (
+          <Fired
+            season={season}
+            career={profile.active === "career" ? profile.career : null}
+            onOffers={openJobOffers}
+            onJob={acceptJob}
+            onRetire={retire}
+          />
+        ) : null}
+      </section>
+
       {season.phase === "regular" ? <Headlines season={season} /> : null}
-      {season.phase === "playoffs" ? <Playoffs season={season} /> : null}
-      {season.phase === "recap" ? (
-        <Recap
-          season={season}
-          fullAccess={hasFullAccess(profile)}
-          career={profile.active === "career"}
-          onNext={advanceYear}
-          onRetire={retire}
-        />
-      ) : null}
-      {season.phase === "fired" ? (
-        <Fired
-          season={season}
-          career={profile.active === "career" ? profile.career : null}
-          onOffers={openJobOffers}
-          onJob={acceptJob}
-          onRetire={retire}
-        />
-      ) : null}
 
       {season.phase === "regular" && season.week > 1 ? (
         <div className="space-y-2">
