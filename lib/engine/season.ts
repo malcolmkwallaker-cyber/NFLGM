@@ -6,7 +6,6 @@ import { FICTIONAL_FIRST_NAMES, FICTIONAL_LAST_NAMES } from "@/lib/data/fictiona
 import { capHealth, capSpace, committedPayroll, financialLimitLabel, marketAsk, offerYears, payroll, salaryScale } from "@/lib/engine/cap";
 import { makeHeadlines, resultHeadlines } from "@/lib/engine/headlines";
 import { recordUserPlayerStats } from "@/lib/engine/player-stats";
-import { interpretFreeText } from "@/lib/engine/keywords";
 import { effectiveOvr, rotationSlots, teamRatings } from "@/lib/engine/ratings";
 import { buildSchedule } from "@/lib/engine/schedule";
 import { clamp, hashSeed, makeRng, shuffle } from "@/lib/engine/rng";
@@ -545,17 +544,15 @@ function pushDecision(state: SeasonState, title: string, choice: string, log: st
   state.log.push(log);
 }
 
-function resolvedIntroPath(state: SeasonState, choice: string, text?: string): string {
-  let path = choice;
-  if (text && text.trim().length > 8) {
-    const read = interpretFreeText(text);
-    if (read) path = read.path === state.owner.priority ? "embrace" : "defy";
-  }
-  return path;
+function resolvedIntroPath(choice: string): string {
+  return choice;
 }
 
 export function introChoicePreview(state: SeasonState, choice: string, text?: string) {
-  const path = resolvedIntroPath(state, choice, text);
+  // The optional note is quoted in the owner's reply; it never changes the
+  // explicit button the player chose or the meters that button previews.
+  void text;
+  const path = resolvedIntroPath(choice);
   const changes = path === "embrace" || path === state.owner.priority
     ? { owner: 8, fans: 1, locker: 1 }
     : path === "balance"
@@ -568,12 +565,10 @@ function doIntro(state: SeasonState, choice: string, text?: string): SeasonState
   if (state.phase !== "intro") throw new Error("No owner meeting on the desk");
   const ownerBefore = state.meters.owner;
   let ownerRequested = 0;
-  const path = resolvedIntroPath(state, choice, text);
+  const path = resolvedIntroPath(choice);
   const savedNote = text?.trim().slice(0, 240);
   if (savedNote && savedNote.length > 8) {
-    const read = interpretFreeText(savedNote);
     state.flags.freeText = savedNote;
-    if (read) state.flags.plan = read.path;
   }
   if (path === "embrace" || path === state.owner.priority) {
     ownerRequested = 8;
@@ -1419,10 +1414,23 @@ export function tradeOutgoingLabel(state: SeasonState, offer: TradeOffer): strin
 }
 
 export function meterImpactPreview(state: SeasonState, changes: Partial<SeasonState["meters"]>) {
-  const effect = (before: number, requested: number, ceiling: number) => ({
-    requested,
-    applied: requested === 0 ? 0 : clamp(Math.round(before + requested), 0, ceiling) - before,
-  });
+  const effect = (before: number, requested: number, ceiling: number) => {
+    const after = requested === 0 ? before : clamp(Math.round(before + requested), 0, ceiling);
+    const result = { requested, applied: after - before } as {
+      requested: number;
+      applied: number;
+      before: number;
+      after: number;
+    };
+    // Keep the long-standing enumerable preview contract stable for callers
+    // and snapshots while giving the UI enough context to distinguish a true
+    // boundary cap from ordinary whole-point meter rounding.
+    Object.defineProperties(result, {
+      before: { value: before },
+      after: { value: after },
+    });
+    return result;
+  };
   return {
     owner: effect(state.meters.owner, changes.owner ?? 0, 96),
     fans: effect(state.meters.fans, changes.fans ?? 0, 100),

@@ -42,9 +42,26 @@ describe("owner paths, notes, and action previews", () => {
       expect(next.meters.fans - before.fans).toBe(preview.fans.applied);
       expect(next.meters.locker - before.locker).toBe(preview.locker.applied);
     }
-    const state = createSeason({ teamId: "SEA", gmName: "Owner Override QA", seed: 3204 });
-    state.owner.priority = "youth";
-    expect(introChoicePreview(state, "balance", "We should build young through this draft class.").path).toBe("embrace");
+  });
+
+  it("keeps each explicit owner choice authoritative after an opposing note", () => {
+    const note = "Build young through this draft class even though the owner wants to win now.";
+    for (const [choice, expectedOwner, expectedChoice] of [
+      ["embrace", 8, "Embrace the brief"],
+      ["balance", 2, "Split the difference"],
+      ["defy", -6, "Pushed back"],
+    ] as const) {
+      const state = createSeason({ teamId: "SEA", gmName: `Owner ${choice} QA`, seed: 3204 });
+      state.owner.priority = "win";
+      state.meters = { owner: 68, fans: 67.2, locker: 68 };
+      const preview = introChoicePreview(state, choice, note);
+      expect(preview.path).toBe(choice);
+      expect(preview.owner.applied).toBe(expectedOwner);
+      const next = applyAction(state, { type: "intro", choice, text: note });
+      expect(next.meters.owner).toBe(68 + expectedOwner);
+      expect(next.decisions.at(-1)?.choice).toBe(expectedChoice);
+      expect(next.flags["owner-note-reply"]).toContain(note);
+    }
   });
 
   it("quantifies the actual injury bounds without exposing the deterministic draw", () => {

@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSigningImpactPreview, introChoicePreview, meterImpactPreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -31,13 +31,22 @@ function signed(value: number): string {
   return rounded > 0 ? `+${rounded}` : rounded < 0 ? `−${Math.abs(rounded)}` : "0";
 }
 
-function meterPreview(effect: { requested: number; applied: number }, ceiling: number): string {
-  return Math.abs(effect.requested - effect.applied) < 0.05
-    ? signed(effect.applied)
-    : `${signed(effect.applied)} applied (${signed(effect.requested)} requested, limit ${effect.requested < 0 ? 0 : ceiling})`;
+type MeterPreviewEffect = { before?: number; after?: number; requested: number; applied: number };
+
+function meterPreview(effect: MeterPreviewEffect, ceiling: number): string {
+  if (Math.abs(effect.requested - effect.applied) < 0.05) return signed(effect.applied);
+  if (effect.requested > 0 && effect.after === ceiling) {
+    return `${signed(effect.applied)} applied (${signed(effect.requested)} requested, capped at ${ceiling})`;
+  }
+  if (effect.requested < 0 && effect.after === 0) {
+    return `${signed(effect.applied)} applied (${signed(effect.requested)} requested, stopped at 0)`;
+  }
+  return effect.before !== undefined && effect.after !== undefined
+    ? `${signed(effect.applied)} applied after whole-point rounding (${signed(effect.requested)} requested)`
+    : `${signed(effect.applied)} applied (${signed(effect.requested)} requested after meter adjustment)`;
 }
 
-function TradeApproval({ impact }: { impact: ReturnType<typeof meterImpactPreview> }) {
+function TradeApproval({ impact }: { impact: { owner: MeterPreviewEffect; fans: MeterPreviewEffect; locker: MeterPreviewEffect } }) {
   return <>Owner {meterPreview(impact.owner, 96)} · Fans {meterPreview(impact.fans, 100)} · Locker {meterPreview(impact.locker, 96)}</>;
 }
 
