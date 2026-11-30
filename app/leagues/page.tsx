@@ -53,8 +53,11 @@ export default function LeaguesPage() {
       <div className="space-y-4">
         <h1 className="font-display text-4xl tracking-wide">Compare result cards on this device</h1>
         <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-          <Input className="!h-11" value={name} onChange={(event) => setName(event.target.value)} />
+          <label className="sr-only" htmlFor="score-room-name">Score room name</label>
+          <Input id="score-room-name" className="!h-11" value={name} onChange={(event) => setName(event.target.value)} />
+          <label className="sr-only" htmlFor="score-room-type">Score room type</label>
           <select
+            id="score-room-type"
             value={mode}
             onChange={(event) => setMode(event.target.value === "season" ? "season" : "daily")}
             className="h-11 rounded-lg border border-white/10 bg-black/30 px-2 text-sm"
@@ -85,8 +88,11 @@ export default function LeaguesPage() {
           <p className="text-sm text-muted-foreground">Create a score room, then paste result codes to compare runs in this browser.</p>
         )}
         <div className="space-y-2">
-          <Input className="!h-11" value={friend} onChange={(event) => setFriend(event.target.value)} placeholder="Friend's name" />
+          <label className="sr-only" htmlFor="score-room-friend">Friend&apos;s name</label>
+          <Input id="score-room-friend" className="!h-11" value={friend} onChange={(event) => setFriend(event.target.value)} placeholder="Friend's name" />
+          <label className="sr-only" htmlFor="score-room-code">Result code for this score room</label>
           <textarea
+            id="score-room-code"
             value={paste}
             onChange={(event) => setPaste(event.target.value)}
             placeholder="Paste the RTR1 result code from Copy result code"

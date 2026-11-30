@@ -143,7 +143,7 @@ export function GoogleAnalytics() {
   if (!measurementId || consent !== null || !privacyAllowed) return null;
 
   return (
-    <aside className="fixed inset-x-3 bottom-20 z-50 mx-auto max-w-2xl rounded-2xl border border-primary/40 bg-[#0b1018] p-4 shadow-2xl md:bottom-4" aria-label="Audience measurement choice">
+    <aside data-testid="analytics-consent" className="relative z-20 mx-4 mb-24 max-w-2xl rounded-2xl border border-primary/40 bg-[#0b1018] p-4 shadow-2xl md:mx-auto" aria-label="Audience measurement choice">
       <p className="text-sm leading-relaxed">
         Allow privacy-conscious Google Analytics page views? Run The Roster will not send game saves, names, gameplay
         choices, or advertising signals. Read the <Link className="text-primary underline-offset-4 hover:underline" href="/privacy">privacy policy</Link>.

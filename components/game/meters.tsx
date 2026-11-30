@@ -1,18 +1,22 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import { capHealth, capSpace } from "@/lib/engine/cap";
 import { FIRING_THRESHOLD } from "@/lib/engine/season";
 import { formatMoney } from "@/lib/format";
 import type { SeasonState } from "@/lib/types";
 
-function Bar({ label, value, hint }: { label: string; value: number; hint?: string }) {
+function Bar({ label, shortLabel, value, hint }: { label: string; shortLabel?: string; value: number; hint?: string }) {
   const tone = value >= 70 ? "bg-emerald-400" : value >= 40 ? "bg-primary" : "bg-red-400";
   return (
     <div className="min-w-0">
-      <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] uppercase tracking-wider text-muted-foreground">
-        <span>{label}</span>
+      <div className="flex flex-col items-center gap-0 text-[9px] uppercase tracking-wide text-muted-foreground sm:mb-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2 sm:text-[11px] sm:tracking-wider">
+        <span className="sm:hidden">{shortLabel ?? label}</span>
+        <span className="hidden sm:inline">{label}</span>
         <span className="font-display text-sm tracking-wide text-foreground">{Math.round(value)}</span>
       </div>
       <div
-        className="h-1.5 overflow-hidden rounded-full bg-white/10"
+        className="hidden h-1.5 overflow-hidden rounded-full bg-white/10 sm:block"
         role="progressbar"
         aria-label={label}
         aria-valuemin={0}
@@ -21,7 +25,7 @@ function Bar({ label, value, hint }: { label: string; value: number; hint?: stri
       >
         <div className={`h-full rounded-full ${tone} motion-safe:transition-[width] motion-safe:duration-300`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
       </div>
-      {hint ? <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">{hint}</p> : null}
     </div>
   );
 }
@@ -29,13 +33,30 @@ function Bar({ label, value, hint }: { label: string; value: number; hint?: stri
 export function Meters({ season }: { season: SeasonState }) {
   const health = capHealth(season);
   const space = capSpace(season);
+  const owner = Math.round(season.meters.owner);
+  const fans = Math.round(season.meters.fans);
+  const locker = Math.round(season.meters.locker);
+  const cap = Math.round(health);
+  const previous = useRef({ owner, fans, locker, cap });
+  const [announcement, setAnnouncement] = useState("");
+  useEffect(() => {
+    const labels = { owner: "Owner", fans: "Fans", locker: "Locker", cap: "Cap flexibility" } as const;
+    const current = { owner, fans, locker, cap };
+    const changes = (Object.keys(current) as Array<keyof typeof current>)
+      .filter((key) => previous.current[key] !== current[key])
+      .map((key) => `${labels[key]} ${previous.current[key]} to ${current[key]}`);
+    if (changes.length) setAnnouncement(changes.join(". "));
+    previous.current = current;
+  }, [cap, fans, locker, owner]);
   const capHint = season.capMode === "hard" && space < -0.05
     ? `Over the hard cap by ${formatMoney(Math.abs(space))} · clear the deficit before opening the season · ${formatMoney(season.deadMoney)} current dead`
     : `${formatMoney(space)} room · ${formatMoney(season.deadMoney)} current dead${season.futureDead ? ` · ${formatMoney(season.futureDead)} pushed to next year` : ""}`;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-4 gap-1 sm:gap-3">
+      <p className="sr-only" aria-live="polite" aria-atomic="true" data-testid="meter-announcement">{announcement}</p>
       <Bar
         label="Owner"
+        shortLabel="Owner"
         value={season.meters.owner}
         hint={season.meters.owner >= 96
           ? `Ceiling reached · confidence stops at 96 so no job becomes risk-free · job ends at ${FIRING_THRESHOLD} or lower`
@@ -43,9 +64,9 @@ export function Meters({ season }: { season: SeasonState }) {
             ? `Hot seat · job ends at ${FIRING_THRESHOLD} or lower`
             : `Job ends at ${FIRING_THRESHOLD} or lower`}
       />
-      <Bar label="Fans" value={season.meters.fans} />
-      <Bar label="Locker" value={season.meters.locker} />
-      <Bar label="Cap flexibility" value={health} hint={season.capMode === "payroll" ? `Payroll guide · ${capHint}` : capHint} />
+      <Bar label="Fans" shortLabel="Fans" value={season.meters.fans} />
+      <Bar label="Locker" shortLabel="Locker" value={season.meters.locker} />
+      <Bar label="Cap flexibility" shortLabel="Cap" value={health} hint={season.capMode === "payroll" ? `Payroll guide · ${capHint}` : capHint} />
     </div>
   );
 }

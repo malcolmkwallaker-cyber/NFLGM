@@ -38,27 +38,7 @@ export function TurnaroundClient() {
         <p className="text-[11px] uppercase tracking-[0.18em] text-primary">Daily historic turnaround · #{challengeNumber + 1}</p>
         <h2 className="mt-2 font-display text-5xl leading-none tracking-wide">{scenario.title}</h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{scenario.setup}</p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <Fact label="Actual record" value={`${scenario.actualWins}-${scenario.actualLosses}`} />
-          <Fact label="Invented game target" value={`${scenario.objectiveWins} wins`} />
-          <Fact label="Shared seed" value={String(seed)} />
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-amber-300/30 bg-amber-300/5 p-5 text-sm leading-relaxed">
-        <h2 className="font-display text-2xl tracking-wide">Original-team roster simulation</h2>
-        <p className="mt-2 text-muted-foreground">
-          The record and outcome above describe the real {scenario.season} season. Your featured team uses a compact
-          roster of real players from that team-year; positions are consolidated to fit the game. Ages, ratings,
-          potential, payroll and contract years are simulation estimates. Opponents remain team-level strength models, and the run
-          keeps the game’s modern 17-game schedule rather than recreating the historical schedule. Every player gets the
-          same scenario snapshot and seed today.
-        </p>
-        {rosterDefinition ? <p className="mt-2 text-xs text-muted-foreground">Game roster: {rosterDefinition.roster.length} selected players from a sourced {rosterDefinition.sourceRosterCount}-name roster record{rosterDefinition.asOfDate ? ` dated ${rosterDefinition.asOfDate}` : ""}. {rosterDefinition.convention}</p> : null}
-        <a className="mt-3 inline-block text-primary underline underline-offset-4" href={scenario.sources[0]} target="_blank" rel="noreferrer">
-          View the season source
-        </a>
-        {rosterDefinition?.sources[0] ? <a className="ml-4 mt-3 inline-block text-primary underline underline-offset-4" href={rosterDefinition.sources[0]} target="_blank" rel="noreferrer">View the roster source</a> : null}
+        <p className="mt-4 text-lg font-semibold">Beat {scenario.actualWins}-{scenario.actualLosses}. Target: {scenario.objectiveWins} wins.</p>
       </section>
 
       {score !== null && complete?.grade ? (
@@ -77,23 +57,30 @@ export function TurnaroundClient() {
         <Button onClick={begin} data-testid="start-turnaround">Start the shared setup</Button>
       )}
 
-      <section className="rounded-xl border border-white/10 bg-card p-5 text-sm leading-relaxed text-muted-foreground">
-        <h2 className="font-display text-2xl tracking-wide text-foreground">How the 0–1000 score works</h2>
-        <p className="mt-2">
+      <details className="rounded-xl border border-white/10 bg-card p-4 text-sm leading-relaxed text-muted-foreground">
+        <summary className="cursor-pointer font-semibold text-foreground">How scoring works</summary>
+        <p className="mt-3">
           400 base + 35 points per normalized win above the real record + playoff bonus + twice the GM grade above 60
           + owner confidence above 50. Scores stay on this device; no global board is connected.
         </p>
+        <p className="mt-2">Shared seed {seed}: every player gets the same scenario snapshot and seed today.</p>
         <Link className="mt-3 inline-block text-primary underline underline-offset-4" href="/leaderboard">View your saved scores</Link>
-      </section>
-    </div>
-  );
-}
+      </details>
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-white/10 bg-black/20 p-3">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-2xl tracking-wide">{value}</p>
+      <details className="rounded-xl border border-amber-300/30 bg-amber-300/5 p-4 text-sm leading-relaxed">
+        <summary className="cursor-pointer font-semibold">Roster and source details</summary>
+        <p className="mt-3 text-muted-foreground">
+          The record and outcome above describe the real {scenario.season} season. Your featured team uses a compact
+          roster of real players from that team-year; positions are consolidated to fit the game. Ages, ratings,
+          potential, payroll and contract years are simulation estimates. Opponents remain team-level strength models, and the run
+          keeps the game’s modern 17-game schedule rather than recreating the historical schedule.
+        </p>
+        {rosterDefinition ? <p className="mt-2 text-xs text-muted-foreground">Game roster: {rosterDefinition.roster.length} selected players from a sourced {rosterDefinition.sourceRosterCount}-name roster record{rosterDefinition.asOfDate ? ` dated ${rosterDefinition.asOfDate}` : ""}. {rosterDefinition.convention}</p> : null}
+        <a className="mt-3 inline-block text-primary underline underline-offset-4" href={scenario.sources[0]} target="_blank" rel="noreferrer">
+          View the season source
+        </a>
+        {rosterDefinition?.sources[0] ? <a className="ml-4 mt-3 inline-block text-primary underline underline-offset-4" href={rosterDefinition.sources[0]} target="_blank" rel="noreferrer">View the roster source</a> : null}
+      </details>
     </div>
   );
 }
