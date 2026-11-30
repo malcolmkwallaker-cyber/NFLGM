@@ -7,6 +7,7 @@ import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
 import { dailyShareText } from "@/lib/share";
 import { useGame } from "@/components/profile";
 import { ShareCard } from "@/components/game/share-card";
+import { InstallHelp } from "@/components/game/install-help";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GradeColor } from "@/lib/types";
@@ -432,6 +433,8 @@ export function DailyClient({
       </section>
 
       <DailyArchive today={today} savedDates={savedDates} />
+
+      <InstallHelp completedCount={profile.daily.completedCount ?? new Set(profile.daily.results.map((row) => row.date)).size} />
 
     </div>
   );
