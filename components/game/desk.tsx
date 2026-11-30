@@ -14,8 +14,9 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffBudgetRemaining, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, usesStaffBudgetAndFit, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
+import { staffSchemeFit } from "@/lib/engine/ratings";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
 import { titledGmName } from "@/lib/gm-name";
@@ -616,18 +617,28 @@ function Intro({
 
 function Staff({ season, role }: { season: SeasonState; role: StaffRole }) {
   const { dispatch } = useGame();
+  const budgetEnabled = usesStaffBudgetAndFit(season);
+  const remaining = budgetEnabled ? staffBudgetRemaining(season) : null;
+  const roster = yourRoster(season);
   return (
     <section className="space-y-3">
-      <h2 className="font-display text-2xl tracking-wide">Hire your {ROLE_LABEL[role].toLowerCase()}</h2>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h2 className="font-display text-2xl tracking-wide">Hire your {ROLE_LABEL[role].toLowerCase()}</h2>
+        {budgetEnabled ? <p className="font-medium text-primary" data-testid="staff-budget">Staff budget: {remaining}/{season.staffBudget?.limit ?? 10}</p> : null}
+      </div>
+      {budgetEnabled ? <p className="text-sm text-muted-foreground">Staff points are a separate coaching resource, not player cap. Unspent points carry through this hiring round, so an expensive hire leaves fewer choices for the remaining offices.</p> : null}
       <div className="grid gap-2">
         {season.market[role].map((member) => {
           const impact = staffImpactPreview(season, member);
+          const fit = budgetEnabled ? staffSchemeFit(roster, member) : null;
+          const affordable = !budgetEnabled || member.cost <= remaining!;
           return (
           <button
             key={member.id}
             type="button"
             data-testid={`choice-${member.id}`}
-            className="rounded-xl border border-white/10 bg-card px-4 py-3 text-left hover:border-primary/60"
+            className="rounded-xl border border-white/10 bg-card px-4 py-3 text-left hover:border-primary/60 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!affordable}
             onClick={() => dispatch({ type: "hire", id: member.id })}
           >
             <span className="flex items-center justify-between gap-2">
@@ -640,9 +651,15 @@ function Staff({ season, role }: { season: SeasonState; role: StaffRole }) {
             <span className="mt-1 block text-sm text-muted-foreground">{member.blurb}</span>
             <span className="mt-2 block text-xs uppercase tracking-wider text-muted-foreground">
               {role === "scout"
-                ? `Accuracy ${member.leadership} · Range ${member.development} · Speed ${member.aggression} · Cost ${member.cost}`
-                : `Lead ${member.leadership} · Develop ${member.development} · Aggression ${member.aggression} · Cost ${member.cost}`}
+                ? `Accuracy ${member.leadership} · Range ${member.development} · Speed ${member.aggression}${budgetEnabled ? ` · Cost ${member.cost}` : ""}`
+                : `Lead ${member.leadership} · Develop ${member.development} · Aggression ${member.aggression}${budgetEnabled ? ` · Cost ${member.cost}` : ""}`}
             </span>
+            {budgetEnabled && fit ? <span className="mt-2 block text-sm">
+              Roster fit: <strong>{fit.label} ({fit.score}/5)</strong> · {fit.detail}
+            </span> : null}
+            {budgetEnabled ? <span className="mt-1 block text-sm">
+              Staff cost: <strong>{member.cost}</strong> · {affordable ? `${remaining! - member.cost} points remain after hiring` : `Need ${member.cost - remaining!} more point${member.cost - remaining! === 1 ? "" : "s"}`}
+            </span> : null}
             {role === "scout" ? <span className="mt-1 block text-xs text-muted-foreground">Accuracy grades consistency, Range covers how many player types the department handles well, and Speed reflects turnaround before the draft.</span> : null}
             <span className="mt-2 block text-xs text-muted-foreground">
               If hired: owner {meterPreview(impact.owner, 96)}, fans {meterPreview(impact.fans, 100)}, locker {meterPreview(impact.locker, 96)}.

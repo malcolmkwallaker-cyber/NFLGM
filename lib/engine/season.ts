@@ -65,6 +65,32 @@ const COLLEGES = ["Georgia", "Ohio State", "Alabama", "Michigan", "Oregon", "Tex
 const POS_CYCLE: Pos[] = ["QB", "EDGE", "WR", "OL", "CB", "DL", "RB", "LB", "TE", "S", "WR", "OL", "CB", "EDGE"];
 
 const ROLES: StaffRole[] = ["hc", "oc", "dc", "scout"];
+export const STAFF_BUDGET_LIMIT = 10;
+export const STAFF_BUDGET_FIT_VERSION = "staff-budget-fit-v1";
+
+export function usesStaffBudgetAndFit(state: SeasonState): boolean {
+  return state.flags?.staffModelVersion === STAFF_BUDGET_FIT_VERSION;
+}
+
+export function ensureStaffBudget(state: SeasonState): void {
+  if (state.staffBudget) return;
+  const spent = Object.values(state.staff).reduce((total, member) => total + (member?.cost ?? 0), 0);
+  const remainingRoles = ROLES.slice(state.staffStep);
+  const minimumRemaining = remainingRoles.reduce((total, role) => {
+    const lowest = Math.min(...(state.market[role] ?? []).map((member) => member.cost));
+    return total + (Number.isFinite(lowest) ? lowest : 0);
+  }, 0);
+  state.staffBudget = {
+    season: state.year,
+    limit: Math.max(STAFF_BUDGET_LIMIT, spent + minimumRemaining),
+    spent,
+  };
+}
+
+export function staffBudgetRemaining(state: SeasonState): number {
+  ensureStaffBudget(state);
+  return Math.max(0, state.staffBudget!.limit - state.staffBudget!.spent);
+}
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -146,6 +172,7 @@ export function prepareNewJob(state: SeasonState, teamId: string, previousTeamId
   state.phase = "intro";
   state.staff = {};
   state.staffStep = 0;
+  state.staffBudget = { season: state.year, limit: STAFF_BUDGET_LIMIT, spent: 0 };
   state.owner = { name: ownerName, priority: ownerPriority, note: ownerNote(ownerPriority, state.year) };
   state.market = staffMarket(rng, [], [ownerName]);
   state.meters = {
@@ -271,6 +298,7 @@ export function createSeason(input: {
     },
     staff: {},
     market: staffMarket(rng, historical?.legends ?? [], [ownerName]),
+    staffBudget: { season: year, limit: STAFF_BUDGET_LIMIT, spent: 0 },
     directory,
     teams,
     capLimit: historical?.capLimit ?? PROJECTED_CAP,
@@ -319,7 +347,7 @@ export function createSeason(input: {
     firedReason: null,
     grade: null,
     log: [],
-    flags: { marketModelVersion: "need-aware-market-v1" },
+    flags: { marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1" },
     teamMod: 0,
   };
 
@@ -611,7 +639,11 @@ function doHire(state: SeasonState, id: string): SeasonState {
   const role = ROLES[state.staffStep] ?? "hc";
   const member = state.market[role].find((s) => s.id === id);
   if (!member) throw new Error("That candidate already left");
+  const budgetEnabled = usesStaffBudgetAndFit(state);
+  const remaining = budgetEnabled ? staffBudgetRemaining(state) : null;
+  if (budgetEnabled && member.cost > remaining!) throw new Error(`That hire costs ${member.cost} staff points; only ${remaining} remain`);
   state.staff[role] = member;
+  if (budgetEnabled) state.staffBudget!.spent += member.cost;
   const impact = staffImpactPreview(state, member);
   const owner = impact.owner.requested;
   const fans = impact.fans.requested;
@@ -625,13 +657,13 @@ function doHire(state: SeasonState, id: string): SeasonState {
   state.headlines = makeHeadlines(state, owner >= 0 ? "positive" : "negative", {
     beat: `${member.name} gets the ${role === "hc" ? "headset" : "office"}. ${member.blurb}`,
     national: member.legend
-      ? `${gmSubject(state.gmName)} paid for a known name in ${member.name}. The hire still has to fit the roster.`
+      ? `${gmSubject(state.gmName)} paid for a known name in ${member.name}.${budgetEnabled ? " The hire still has to fit the roster." : " The press conference is only the start."}`
       : role === "hc"
         ? `${member.name} gets the headset. Authority is useful only if the staff follows it.`
         : role === "scout"
           ? `${member.name} will shape the board. A quiet hire can still decide the loudest weekend.`
-          : `${member.name} brings a ${member.scheme.toLowerCase()} plan. Scheme fit matters more than the press conference.`,
-    analytics: `${member.scheme} is the tell. Leadership ${member.leadership}/5, development ${member.development}/5. ${meterChanges(before, state.meters)}${completedStaff ? ` Cap room now ${formatMoney(capSpace(state))}.` : ""}`,
+          : `${member.name} brings a ${member.scheme.toLowerCase()} plan.${budgetEnabled ? " Scheme fit matters more than the press conference." : " The install starts now."}`,
+    analytics: `${member.scheme} is the tell. Leadership ${member.leadership}/5, development ${member.development}/5.${budgetEnabled ? ` Staff budget ${staffBudgetRemaining(state)}/${state.staffBudget!.limit}.` : ""} ${meterChanges(before, state.meters)}${completedStaff ? ` Cap room now ${formatMoney(capSpace(state))}.` : ""}`,
   });
   return state;
 }
@@ -3526,6 +3558,7 @@ export function suggestAction(state: SeasonState): Action | null {
   if (state.phase === "staff") {
     const role = ROLES[state.staffStep] ?? "hc";
     const best = state.market[role]
+      .filter((member) => !usesStaffBudgetAndFit(state) || member.cost <= staffBudgetRemaining(state))
       .slice()
       .sort((a, b) => staffScore(b, state.owner.priority) - staffScore(a, state.owner.priority))[0];
     return best ? { type: "hire", id: best.id } : null;
@@ -3751,6 +3784,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
   const rng = makeRng(hashSeed(state.seed, "age", state.year + 1));
   const priorDraftOrder = Object.fromEntries(Object.entries(state.teams).map(([id, team]) => [id, { wins: team.wins, diff: team.pf - team.pa }]));
   next.year += 1;
+  next.staffBudget = { season: next.year, limit: STAFF_BUDGET_LIMIT, spent: 0 };
   next.phase = "intro";
   next.week = 1;
   next.staffStep = ROLES.length;
@@ -3842,7 +3876,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
     next.seasonLength,
     hashSeed(next.seed, next.year),
   );
-  next.flags = { plan: state.flags.plan ?? "balance", marketModelVersion: "need-aware-market-v1" };
+  next.flags = { plan: state.flags.plan ?? "balance", marketModelVersion: "need-aware-market-v1", staffModelVersion: "staff-budget-fit-v1" };
   for (const [id, record] of Object.entries(priorDraftOrder)) {
     next.flags[`draftWins:${id}`] = record.wins;
     next.flags[`draftDiff:${id}`] = record.diff;
