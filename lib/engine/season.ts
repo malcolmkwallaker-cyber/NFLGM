@@ -285,6 +285,7 @@ export function createSeason(input: {
       },
     ])),
     extraPicks: [],
+    sentPicks: [],
     restructuredIds: [],
     franchiseTagUsed: false,
     faWave: 1,
@@ -1411,6 +1412,74 @@ export function pickTradeValue(round: number): number {
   return ({ 1: 82, 2: 48, 3: 29, 4: 18, 5: 11, 6: 7, 7: 4 } as Record<number, number>)[round] ?? 0;
 }
 
+export type BuyTradeQuote = {
+  targetTeamId: string;
+  targetPlayerId: string;
+  targetName: string;
+  offerRound: number;
+  offerYear: number;
+  pickValue: number;
+  playerValue: number;
+  capRoomChange: number;
+  projectedCapRoom: number;
+  accepted: boolean;
+  reason: string;
+};
+
+export function buyTradeTargets(state: SeasonState): Player[] {
+  return Object.entries(state.teams)
+    .filter(([teamId]) => teamId !== state.teamId)
+    .flatMap(([, team]) => team.roster)
+    .filter((player) => player.pos !== "K" && player.years > 0 && player.ovr >= 70 && player.ovr <= 88)
+    .sort((a, b) => playerTradeValue(a) - playerTradeValue(b) || b.ovr - a.ovr || a.id.localeCompare(b.id));
+}
+
+export function buyTradeQuote(state: SeasonState, targetPlayerId: string, offerRound: number): BuyTradeQuote {
+  if (state.phase !== "trade") throw new Error("The trade window is shut");
+  if (!Number.isInteger(offerRound) || offerRound < 1 || offerRound > 7) throw new Error("Choose a valid draft round");
+  const targetTeam = Object.entries(state.teams)
+    .filter(([teamId]) => teamId !== state.teamId)
+    .find(([, team]) => team.roster.some((player) => player.id === targetPlayerId));
+  const target = targetTeam?.[1].roster.find((player) => player.id === targetPlayerId);
+  if (!targetTeam || !target) throw new Error("That player is not available from another club");
+  const offerYear = state.year + 1;
+  const alreadySent = (state.sentPicks ?? []).some((pick) => pick.year === offerYear && pick.round === offerRound);
+  const pickValue = pickTradeValue(offerRound);
+  const playerValue = playerTradeValue(target);
+  const capRoomChange = Math.round(-target.cap * 10) / 10;
+  const projectedCapRoom = Math.round((capSpace(state) + capRoomChange) * 10) / 10;
+  const enoughValue = pickValue >= playerValue * 0.72;
+  const capFits = state.capMode !== "hard" || projectedCapRoom >= -0.05;
+  const accepted = !alreadySent && enoughValue && capFits;
+  const reason = alreadySent
+    ? `Your ${offerYear} round-${offerRound} pick is already committed.`
+    : !capFits
+      ? `The contract would put the club ${formatMoney(Math.abs(projectedCapRoom))} over the hard cap.`
+      : !enoughValue
+        ? "The other club wants a stronger draft asset."
+        : "The other club accepts the draft compensation; the roster will change only if you complete the trade.";
+  return {
+    targetTeamId: targetTeam[0], targetPlayerId, targetName: target.name, offerRound, offerYear,
+    pickValue, playerValue, capRoomChange, projectedCapRoom, accepted, reason,
+  };
+}
+
+export function completeAcceptedBuyTrade(state: SeasonState, quote: BuyTradeQuote): SeasonState {
+  const current = buyTradeQuote(state, quote.targetPlayerId, quote.offerRound);
+  if (!current.accepted) throw new Error(current.reason);
+  if (current.targetTeamId !== quote.targetTeamId || current.offerYear !== quote.offerYear) throw new Error("That buy-side quote is stale");
+  const next = clone(state);
+  const seller = next.teams[current.targetTeamId];
+  const targetIndex = seller.roster.findIndex((player) => player.id === current.targetPlayerId);
+  if (targetIndex < 0) throw new Error("That player is no longer available");
+  const [target] = seller.roster.splice(targetIndex, 1);
+  next.teams[next.teamId].roster.push({ ...target, origin: current.targetTeamId });
+  next.sentPicks ??= [];
+  next.sentPicks.push({ round: current.offerRound, year: current.offerYear, toTeamId: current.targetTeamId });
+  pushDecision(next, "Trade", `Acquired ${target.name}`, `Acquired ${target.name} from ${teamById(current.targetTeamId, next.directory).city} for the ${current.offerYear} round-${current.offerRound} pick.`, 0);
+  return next;
+}
+
 function pickRoundClosestToValue(value: number): number {
   return [1, 2, 3, 4, 5, 6, 7]
     .sort((a, b) => Math.abs(pickTradeValue(a) - value) - Math.abs(pickTradeValue(b) - value) || a - b)[0] ?? 7;
@@ -1637,7 +1706,16 @@ function makeDraftOrder(state: SeasonState): DraftPick[] {
   let overall = 1;
   for (let round = 1; round <= 3; round++) {
     ranked.forEach((teamId, slot) => {
-      picks.push({ round, slot: slot + 1, overall, teamId });
+      const sent = teamId === state.teamId
+        ? (state.sentPicks ?? []).find((pick) => pick.year === state.year && pick.round === round)
+        : undefined;
+      picks.push({
+        round,
+        slot: slot + 1,
+        overall,
+        teamId: sent?.toTeamId ?? teamId,
+        note: sent ? `Acquired from ${teamById(state.teamId, state.directory).city}` : undefined,
+      });
       overall += 1;
     });
     for (const extra of state.extraPicks.filter((p) => p.year === state.year && p.round === round)) {
@@ -3534,6 +3612,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
   next.tradeOffers = [];
   next.shop = null;
   next.shopUsed = false;
+  next.sentPicks = (next.sentPicks ?? []).filter((pick) => pick.year >= next.year);
   next.prospects = [];
   next.draftPicks = [];
   next.draftCursor = 0;

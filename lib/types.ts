@@ -265,6 +265,7 @@ export interface SeasonState {
   futureDead: number;
   teamCapLiabilities?: Record<string, { deadMoney: number; futureDead: number }>;
   extraPicks: { round: number; year: number; source?: string }[];
+  sentPicks?: { round: number; year: number; toTeamId: string }[];
   restructuredIds?: string[];
   franchiseTagUsed?: boolean;
   faWave: number;
