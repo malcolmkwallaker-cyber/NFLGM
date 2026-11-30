@@ -129,4 +129,39 @@ export const DAILY_SOURCE_LEDGER: Record<string, DailySourceReview> = {
       { publisher: "Pittsburgh Steelers", url: "https://www.steelers.com/news/watt-wins-ap-defensive-player-of-the-year", supports: ["2021 Defensive Player of the Year", "22.5 sacks", "2017 All-Rookie Team"] },
     ],
   },
+  "donald-2014-pick13": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Los Angeles Rams", url: "https://www.therams.com/team/transactions/2014", supports: ["Donald selected 13th overall in 2014"] },
+      { publisher: "Los Angeles Rams", url: "https://www.therams.com/news/aaron-donald-announces-retirement", supports: ["Defensive Rookie of the Year", "three Defensive Player of the Year awards", "Super Bowl LVI championship"] },
+    ],
+  },
+  "kupp-2017-pick69": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Los Angeles Rams", url: "https://www.therams.com/news/kupp-one-of-top-value-picks-in-2017-draft-20532905", supports: ["Kupp selected 69th overall", "Eastern Washington background"] },
+      { publisher: "Los Angeles Rams", url: "https://www.therams.com/news/our-house-our-stories-cooper-kupp-s-triple-crown-winning-season", supports: ["receiving triple crown", "Super Bowl LVI MVP"] },
+    ],
+  },
+  "kittle-2017-pick146": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "San Francisco 49ers", url: "https://www.49ers.com/news/san-francisco-49ers-draft-iowa-te-george-kittle-18801069", supports: ["Kittle selected 146th overall", "48 college receptions", "testing and blocking profile"] },
+      { publisher: "San Francisco 49ers", url: "https://www.49ers.com/news/49ers-sign-te-kittle-to-four-year-extension", supports: ["franchise tight-end reception and yardage records", "All-Pro and Pro Bowl recognition"] },
+    ],
+  },
+  "brown-2010-pick195": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Pittsburgh Steelers", url: "https://www.steelers.com/news/steelers-select-antonio-brown-in-the-sixth-round-2244289", supports: ["Brown selected 195th overall", "Central Michigan receiving and return production"] },
+      { publisher: "Pittsburgh Steelers", url: "https://www.steelers.com/news/ultimatedraft-round-6-16988175", supports: ["21 receivers selected earlier", "first six-season receptions, yards, 1,000-yard seasons and Pro Bowls"] },
+    ],
+  },
+  "purdy-2022-pick262": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "San Francisco 49ers", url: "https://www.49ers.com/news/brock-purdy-49ers-pick-262-nfl-draft-qb-quarterback-iowa-state-mr-irrelevant", supports: ["Purdy selected 262nd overall", "four-year Iowa State starter"] },
+      { publisher: "San Francisco 49ers", url: "https://www.49ers.com/team/players-roster/brock-purdy/", supports: ["2022 PFWA All-Rookie recognition", "2023 Pro Bowl selection"] },
+    ],
+  },
 };

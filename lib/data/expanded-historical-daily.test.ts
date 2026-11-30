@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { DAILY_SOURCE_LEDGER } from "@/lib/data/daily-source-ledger";
-import { EXPANDED_HISTORICAL_DAILY_CHALLENGES, EXPANDED_HISTORICAL_DAILY_IDS } from "@/lib/data/expanded-historical-daily";
+import { EXPANDED_HISTORICAL_DAILY_CHALLENGES, EXPANDED_HISTORICAL_DAILY_IDS, FUTURE_HISTORICAL_DAILY_IDS } from "@/lib/data/expanded-historical-daily";
 
 describe("expanded historical Daily boards", () => {
   it("keeps stable unique identities and genuinely distinct option copy", () => {
-    expect(EXPANDED_HISTORICAL_DAILY_CHALLENGES).toHaveLength(16);
-    expect(new Set(EXPANDED_HISTORICAL_DAILY_CHALLENGES.map(({ id }) => id)).size).toBe(16);
+    expect(EXPANDED_HISTORICAL_DAILY_CHALLENGES).toHaveLength(21);
+    expect(new Set(EXPANDED_HISTORICAL_DAILY_CHALLENGES.map(({ id }) => id)).size).toBe(21);
     for (const challenge of EXPANDED_HISTORICAL_DAILY_CHALLENGES) {
       expect(challenge.fictional).not.toBe(true);
       expect(challenge.options).toHaveLength(4);
@@ -17,10 +17,12 @@ describe("expanded historical Daily boards", () => {
   });
 
   it("pins the released ID order independently of candidate catalog order", () => {
-    expect(EXPANDED_HISTORICAL_DAILY_IDS).toEqual(EXPANDED_HISTORICAL_DAILY_CHALLENGES.map(({ id }) => id));
+    expect([...EXPANDED_HISTORICAL_DAILY_IDS, ...FUTURE_HISTORICAL_DAILY_IDS]).toEqual(EXPANDED_HISTORICAL_DAILY_CHALLENGES.map(({ id }) => id));
     expect(EXPANDED_HISTORICAL_DAILY_IDS[0]).toBe("kuechly-2012-pick9");
     expect(EXPANDED_HISTORICAL_DAILY_IDS[12]).toBe("rice-1985-pick16");
     expect(EXPANDED_HISTORICAL_DAILY_IDS.at(-1)).toBe("watt-2017-pick30");
+    expect(FUTURE_HISTORICAL_DAILY_IDS[0]).toBe("donald-2014-pick13");
+    expect(FUTURE_HISTORICAL_DAILY_IDS.at(-1)).toBe("purdy-2022-pick262");
   });
 
   it("has a reviewed official first-party source ledger for every factual board", () => {
@@ -30,7 +32,7 @@ describe("expanded historical Daily boards", () => {
       expect(review.reviewedAt).toBe("2026-11-30");
       expect(review.sources.length).toBeGreaterThanOrEqual(2);
       for (const source of review.sources) {
-        expect(source.url).toMatch(/^https:\/\/(www\.)?(nfl|chiefs|panthers|patriots|raiders|seahawks|steelers|49ers)\.com\//);
+        expect(source.url).toMatch(/^https:\/\/(www\.)?(nfl|chiefs|panthers|patriots|raiders|seahawks|steelers|49ers|therams)\.com\//);
         expect(source.supports.length).toBeGreaterThan(0);
       }
     }

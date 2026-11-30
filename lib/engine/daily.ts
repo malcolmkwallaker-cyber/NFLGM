@@ -1,11 +1,12 @@
 import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
-import { EXPANDED_HISTORICAL_DAILY_IDS } from "@/lib/data/expanded-historical-daily";
+import { EXPANDED_HISTORICAL_DAILY_IDS, FUTURE_HISTORICAL_DAILY_IDS } from "@/lib/data/expanded-historical-daily";
 import { hashSeed } from "@/lib/engine/rng";
 import type { DailyChallenge, DailyOption, DailyResult, GradeColor, Profile } from "@/lib/types";
 
 export const DAILY_EPOCH = Date.UTC(2026, 2, 11);
 export const DAILY_EXPANSION_DATE = "2026-10-24";
 export const DAILY_CALENDAR_V2_DATE = "2027-01-02";
+export const DAILY_CALENDAR_V3_DATE = "2027-04-29";
 export const LEGACY_DAILY_IDS = [
   "walker-1989", "rg3-2012", "ricky-1999", "eli-2004", "trubisky-2017", "mahomes-2017",
   "lance-2021", "young-2023", "love-2020", "tua-2020", "lamar-2018", "lt-2001", "goff-2016",
@@ -39,6 +40,13 @@ export const DAILY_CALENDAR_V2_IDS = [
   ...DAILY_CALENDAR_V1_IDS,
 ] as const;
 
+// v3 begins only after all 117 v2 assignments have appeared. New historical
+// candidates lead the next cycle without moving a date already assigned in v2.
+export const DAILY_CALENDAR_V3_IDS = [
+  ...FUTURE_HISTORICAL_DAILY_IDS,
+  ...DAILY_CALENDAR_V2_IDS,
+] as const;
+
 export function utcDay(date = new Date()): string {
   return date.toISOString().slice(0, 10);
 }
@@ -52,6 +60,11 @@ export function challengeIdForDate(date = new Date()): string {
   const puzzle = puzzleNumber(date);
   const day = utcDay(date);
   const expansionPuzzle = puzzleNumber(new Date(`${DAILY_EXPANSION_DATE}T00:00:00Z`));
+  if (day >= DAILY_CALENDAR_V3_DATE) {
+    const v3Puzzle = puzzleNumber(new Date(`${DAILY_CALENDAR_V3_DATE}T00:00:00Z`));
+    const v3Index = ((puzzle - v3Puzzle) % DAILY_CALENDAR_V3_IDS.length + DAILY_CALENDAR_V3_IDS.length) % DAILY_CALENDAR_V3_IDS.length;
+    return DAILY_CALENDAR_V3_IDS[v3Index] as string;
+  }
   if (day >= DAILY_CALENDAR_V2_DATE) {
     const v2Puzzle = puzzleNumber(new Date(`${DAILY_CALENDAR_V2_DATE}T00:00:00Z`));
     const v2Index = ((puzzle - v2Puzzle) % DAILY_CALENDAR_V2_IDS.length + DAILY_CALENDAR_V2_IDS.length) % DAILY_CALENDAR_V2_IDS.length;
