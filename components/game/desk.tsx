@@ -104,29 +104,32 @@ export function Desk() {
   const campCapSpace = season.phase === "camp" ? campCapSpaceAfterCuts(season, cutIds) : space;
   const campCapOk = season.capMode !== "hard" || campCapSpace >= -0.05;
   const campOk = remaining >= 22 && remaining <= 26 && keptQb && campCapOk;
+  const activeModeName = season.flags.turnaroundScenarioId
+    ? "Historic Turnaround"
+    : season.mode === "historical"
+      ? "Classic Team"
+      : profile.active === "career"
+        ? "Career"
+        : "Single Season";
 
   return (
     <div className={`space-y-4 ${interactionLocked ? "pointer-events-none select-none" : ""}`} aria-busy={interactionLocked}>
       <section className="stadium-panel yard-lines overflow-hidden rounded-2xl border bg-card">
-        <div className="flex items-start gap-3 border-b border-white/10 px-4 py-4">
-          <TeamMark team={team} size="lg" />
+        <div className="flex items-start gap-3 border-b border-white/10 px-3 py-3 sm:px-4 sm:py-4">
+          <span className="hidden sm:block"><TeamMark team={team} size="lg" /></span>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] uppercase tracking-[0.18em] text-primary">
-              {season.flags.turnaroundScenarioId
-                ? `${season.year} ${team.city} · turnaround`
-                : season.historicalTitle
-                  ? `${season.historicalTitle} · historical`
-                  : `${season.year} · ${season.mode}`}
+              {activeModeName} · {season.year} {team.city}
             </p>
             <h2 data-testid="phase-title" className="font-display text-3xl leading-none tracking-wide sm:text-4xl">
               {PHASE_TITLE[season.phase]}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {teamLabel(team)} · {record.wins}-{record.losses}
+              {team.abbr} · {record.wins}-{record.losses}
               {season.phase === "regular" ? (season.activeDecision?.id === "deadline" ? " · Trade deadline, after Week 9" : ` · Week ${season.week}`) : ""} · {titledGmName(season.gmName)} · Seed {season.seed}
             </p>
             {["camp", "regular", "playoffs"].includes(season.phase) ? (
-              <dl aria-label="Team cap" className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs">
+              <dl aria-label="Team cap" className="mt-2 grid grid-cols-3 gap-2 text-[10px] sm:mt-3 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2 sm:text-xs">
                 <div><dt className="text-muted-foreground">{season.capMode === "hard" ? "Cap limit" : "Payroll guide"}</dt><dd>{money(season.capLimit)}</dd></div>
                 <div><dt className="text-muted-foreground">Committed payroll</dt><dd>{money(committedPayroll(roster))}</dd></div>
                 <div><dt className="text-muted-foreground">Cap room</dt><dd>{money(space)}</dd></div>
@@ -134,7 +137,7 @@ export function Desk() {
             ) : null}
           </div>
         </div>
-        <div className="px-4 py-4">
+        <div className="px-3 py-2 sm:px-4 sm:py-4">
           <Meters season={season} />
         </div>
       </section>
@@ -154,7 +157,7 @@ export function Desk() {
         </p>
       ) : null}
 
-      <Headlines season={season} />
+      {season.phase !== "regular" ? <Headlines season={season} /> : null}
 
       {profile.settings.testerMode ? (
         <p className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
@@ -189,6 +192,7 @@ export function Desk() {
         />
       ) : null}
       {season.phase === "regular" ? <Regular season={season} matchup={matchup} roster={roster} /> : null}
+      {season.phase === "regular" ? <Headlines season={season} /> : null}
       {season.phase === "playoffs" ? <Playoffs season={season} /> : null}
       {season.phase === "recap" ? (
         <Recap
@@ -589,6 +593,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
               <Button
                 disabled={Boolean(season.faNegotiation) || talksEnded}
                 data-testid={`choice-negotiate-${player.id}`}
+                aria-label={`${talksEnded ? "Talks ended with" : season.faNegotiation?.playerId === player.id ? "Reviewing offers for" : listedOfferFits ? "Review offers for" : "Review terms for"} ${player.name}`}
                 onClick={() => dispatch({ type: "fa-negotiate", playerId: player.id })}
               >
                 {talksEnded ? "Talks ended" : season.faNegotiation?.playerId === player.id ? "Reviewing offers" : listedOfferFits ? "Review offers" : "Review terms · no offer fits"}
@@ -711,7 +716,9 @@ function Trades({
       ) : null}
       {!season.shopUsed ? (
         <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="shop-player" className="text-sm font-medium">Shop a player</label>
           <select
+            id="shop-player"
             value={shopId}
             onChange={(event) => setShopId(event.target.value)}
             className="h-10 rounded-lg border border-white/10 bg-black/30 px-2 text-sm"
@@ -1048,9 +1055,6 @@ function Regular({
     .reverse();
   return (
     <section className="space-y-3">
-      <div className="sticky top-0 z-20 flex justify-end rounded-xl border border-white/10 bg-card/95 p-2">
-        <Button className="!h-12 !px-5" data-sound="reveal" disabled={Boolean(season.shop || decision)} data-testid="play-week" onClick={() => dispatch({ type: "play-week" })}>Play the week</Button>
-      </div>
       {season.shop ? (
         <article className="rounded-2xl border border-primary/40 bg-card p-4" aria-label="Contract-year trade offer">
           <p className="text-xs uppercase tracking-[0.16em] text-primary">Trade offer · no move yet</p>
@@ -1103,6 +1107,9 @@ function Regular({
             );
           })}
           <p role="status" className="text-xs text-muted-foreground">Resolve this desk decision before playing or simming ahead.</p>
+          <Button className="!h-12 w-full px-5 sm:w-auto" type="button" disabled data-testid="play-week">
+            Choose an option to unlock Week {season.week}
+          </Button>
         </div>
       ) : (
         <div className="reveal-panel rounded-2xl border bg-card p-4">
@@ -1119,6 +1126,9 @@ function Regular({
           <p className="mt-2 text-sm text-muted-foreground">
             The rest of the league plays the same week. A win moves the owner. A collapse can end the job before February.
           </p>
+          <Button className="mt-4 !h-12 w-full px-5 sm:w-auto" type="button" data-sound="reveal" disabled={Boolean(season.shop)} data-testid="play-week" onClick={() => dispatch({ type: "play-week" })}>
+            Play Week {season.week}
+          </Button>
         </div>
       )}
       {recentGames.length ? (

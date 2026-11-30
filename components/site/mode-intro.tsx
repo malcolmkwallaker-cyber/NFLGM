@@ -45,7 +45,7 @@ const modes = {
     title: "Front Office Desk",
     description: "Return to the job you started and make the next decision for your team.",
     paragraphs: [
-      "The Front Office Desk is where you continue your current Single Season or Career job. If this browser does not have an active job, start in Single Season or Career, choose a team, and then come back to the Desk. The game stores those modes in separate browser slots. A job saved in another browser or on another device will not show up at this Desk automatically.",
+      "The Front Office Desk is where you continue your current Single Season, Career, Classic Team, or Historic Turnaround run. If this browser does not have an active job, choose a mode and team first. The game stores Season and Career in separate browser slots. A job saved in another browser or on another device will not show up automatically.",
       "Start by checking the current phase and the owner's brief. The next useful action depends on where you are in the year. A staff hire, a trade, and a contract decision each solve a different problem. Before choosing, see what the game says about your roster, cap room, and the reaction you should expect. An appealing offer is not necessarily the best move if you need the same resources for a more important decision later.",
       "The Desk is also a place to check your work as the team changes. Use the roster view to see who is still on the team and the cap information to understand what is available. Read any explanation beside an unavailable option rather than assuming it is broken. Once the phase advances, carry over the result that matters to the next decision: how much money is left, which position still needs attention, or what the owner now expects.",
       "On a long Career run, review future picks and upcoming expirations before spending resources to answer a short-term problem. A decision can be worth taking and still leave you with a tradeoff to manage next year.",
@@ -68,8 +68,21 @@ function ModeGuideContent({ mode }: { mode: keyof typeof modes }) {
   );
 }
 
-export function ModeIntro({ mode }: { mode: keyof typeof modes }) {
+export function ModeIntro({ mode, collapsed = false }: { mode: keyof typeof modes; collapsed?: boolean }) {
   const content = modes[mode];
+  if (collapsed) {
+    return (
+      <details className="mt-6 rounded-xl border border-white/10 bg-card p-4">
+        <summary className="cursor-pointer rounded-sm text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+          {mode === "play" ? "About the Front Office Desk" : `About ${content.title}`}
+        </summary>
+        <div className="mt-4 space-y-4">
+          <p className="text-base text-foreground">{content.description}</p>
+          <ModeGuideContent mode={mode} />
+        </div>
+      </details>
+    );
+  }
   return (
     <section aria-labelledby="mode-heading" className="mb-6 space-y-4 rounded-2xl border border-primary/30 bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">

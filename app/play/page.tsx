@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 export default function PlayPage() {
   return (
     <>
-      <ModeIntro mode="play" />
       <div id="game" tabIndex={-1}><Desk /></div>
+      <ModeIntro mode="play" collapsed />
     </>
   );
 }
