@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { HISTORICAL } from "@/lib/data/historical";
+import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
+import { NEED_AWARE_HISTORIC_TURNAROUND_RULES_VERSION, createHistoricTurnaroundSeason } from "@/lib/engine/historic-turnaround";
 import { staffSchemeFit, teamRatings } from "@/lib/engine/ratings";
-import { applyAction, createSeason, rolloverSeason, simulateUntil, staffBudgetRemaining } from "@/lib/engine/season";
+import { applyAction, createSeason, rolloverSeason, simulateUntil, staffBudgetRemaining, suggestAction } from "@/lib/engine/season";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 
 function openStaff(seed = 2701) {
@@ -32,6 +34,38 @@ describe("staff budget and roster fit", () => {
     const before = JSON.stringify(state);
     expect(() => applyAction(state, { type: "hire", id: candidate.id })).toThrow("staff points");
     expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it("keeps legacy Turnaround hiring free and unrestricted across link starts and saved resumes", () => {
+    const scenario = HISTORIC_TURNAROUNDS.find((candidate) => candidate.id === "den-2022")!;
+    let linked = createHistoricTurnaroundSeason(
+      scenario,
+      "Legacy Staff QA",
+      1540061627,
+      "2026-11-30",
+      NEED_AWARE_HISTORIC_TURNAROUND_RULES_VERSION,
+    );
+    linked = applyAction(linked, { type: "intro", choice: "embrace" });
+    linked.staffBudget = { season: linked.year, limit: 10, spent: 10 };
+    const suggested = suggestAction(linked);
+    expect(suggested?.type).toBe("hire");
+    const linkedBudget = structuredClone(linked.staffBudget);
+    const hired = applyAction(linked, suggested!);
+    expect(hired.staff.hc).toBeDefined();
+    expect(hired.staffBudget).toEqual(linkedBudget);
+    expect(JSON.stringify(hired.headlines)).not.toMatch(/staff budget|scheme fit/i);
+
+    const saved = JSON.parse(JSON.stringify(linked));
+    saved.staff = {};
+    saved.staffStep = 0;
+    saved.staffBudget = { season: saved.year, limit: 1, spent: 1 };
+    const resumed = migrateProfile({ ...freshProfile(), active: "season", season: saved }).season!;
+    const expensive = resumed.market.hc.slice().sort((a, b) => b.cost - a.cost)[0]!;
+    const resumedBudget = structuredClone(resumed.staffBudget);
+    const resumedHire = applyAction(resumed, { type: "hire", id: expensive.id });
+    expect(resumedHire.staff.hc?.id).toBe(expensive.id);
+    expect(resumedHire.staffBudget).toEqual(resumedBudget);
+    expect(resumedHire.flags.staffModelVersion).toBeUndefined();
   });
 
   it("resets the annual coaching resource at a season transition without replacing retained staff", () => {

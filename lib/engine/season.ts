@@ -66,6 +66,11 @@ const POS_CYCLE: Pos[] = ["QB", "EDGE", "WR", "OL", "CB", "DL", "RB", "LB", "TE"
 
 const ROLES: StaffRole[] = ["hc", "oc", "dc", "scout"];
 export const STAFF_BUDGET_LIMIT = 10;
+export const STAFF_BUDGET_FIT_VERSION = "staff-budget-fit-v1";
+
+export function usesStaffBudgetAndFit(state: SeasonState): boolean {
+  return state.flags?.staffModelVersion === STAFF_BUDGET_FIT_VERSION;
+}
 
 export function ensureStaffBudget(state: SeasonState): void {
   if (state.staffBudget) return;
@@ -634,10 +639,11 @@ function doHire(state: SeasonState, id: string): SeasonState {
   const role = ROLES[state.staffStep] ?? "hc";
   const member = state.market[role].find((s) => s.id === id);
   if (!member) throw new Error("That candidate already left");
-  const remaining = staffBudgetRemaining(state);
-  if (member.cost > remaining) throw new Error(`That hire costs ${member.cost} staff points; only ${remaining} remain`);
+  const budgetEnabled = usesStaffBudgetAndFit(state);
+  const remaining = budgetEnabled ? staffBudgetRemaining(state) : null;
+  if (budgetEnabled && member.cost > remaining!) throw new Error(`That hire costs ${member.cost} staff points; only ${remaining} remain`);
   state.staff[role] = member;
-  state.staffBudget!.spent += member.cost;
+  if (budgetEnabled) state.staffBudget!.spent += member.cost;
   const impact = staffImpactPreview(state, member);
   const owner = impact.owner.requested;
   const fans = impact.fans.requested;
@@ -651,13 +657,13 @@ function doHire(state: SeasonState, id: string): SeasonState {
   state.headlines = makeHeadlines(state, owner >= 0 ? "positive" : "negative", {
     beat: `${member.name} gets the ${role === "hc" ? "headset" : "office"}. ${member.blurb}`,
     national: member.legend
-      ? `${gmSubject(state.gmName)} paid for a known name in ${member.name}. The hire still has to fit the roster.`
+      ? `${gmSubject(state.gmName)} paid for a known name in ${member.name}.${budgetEnabled ? " The hire still has to fit the roster." : " The press conference is only the start."}`
       : role === "hc"
         ? `${member.name} gets the headset. Authority is useful only if the staff follows it.`
         : role === "scout"
           ? `${member.name} will shape the board. A quiet hire can still decide the loudest weekend.`
-          : `${member.name} brings a ${member.scheme.toLowerCase()} plan. Scheme fit matters more than the press conference.`,
-    analytics: `${member.scheme} is the tell. Leadership ${member.leadership}/5, development ${member.development}/5. Staff budget ${staffBudgetRemaining(state)}/${state.staffBudget!.limit}. ${meterChanges(before, state.meters)}${completedStaff ? ` Cap room now ${formatMoney(capSpace(state))}.` : ""}`,
+          : `${member.name} brings a ${member.scheme.toLowerCase()} plan.${budgetEnabled ? " Scheme fit matters more than the press conference." : " The install starts now."}`,
+    analytics: `${member.scheme} is the tell. Leadership ${member.leadership}/5, development ${member.development}/5.${budgetEnabled ? ` Staff budget ${staffBudgetRemaining(state)}/${state.staffBudget!.limit}.` : ""} ${meterChanges(before, state.meters)}${completedStaff ? ` Cap room now ${formatMoney(capSpace(state))}.` : ""}`,
   });
   return state;
 }
@@ -3552,7 +3558,7 @@ export function suggestAction(state: SeasonState): Action | null {
   if (state.phase === "staff") {
     const role = ROLES[state.staffStep] ?? "hc";
     const best = state.market[role]
-      .filter((member) => member.cost <= staffBudgetRemaining(state))
+      .filter((member) => !usesStaffBudgetAndFit(state) || member.cost <= staffBudgetRemaining(state))
       .slice()
       .sort((a, b) => staffScore(b, state.owner.priority) - staffScore(a, state.owner.priority))[0];
     return best ? { type: "hire", id: best.id } : null;
