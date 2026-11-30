@@ -9,7 +9,9 @@ import { freshProfile, loadProfile, saveProfile } from "@/lib/storage";
 import type { Action, Profile, SeasonState } from "@/lib/types";
 import {
   createHistoricTurnaroundSeason,
+  HISTORIC_TURNAROUND_RULES_VERSION,
   type HistoricTurnaroundScenario,
+  type HistoricTurnaroundRulesVersion,
 } from "@/lib/engine/historic-turnaround";
 import { activateSaveSlot, startSaveWarning, type SaveSlot } from "@/lib/save-slots";
 import { milestoneEvents } from "@/lib/analytics/milestones";
@@ -34,7 +36,7 @@ type GameContextValue = {
   dispatch: (action: Action) => void;
   startSeason: (teamId: string, historicalId?: string, warningAccepted?: boolean) => void;
   startCareer: (teamId: string) => void;
-  startTurnaround: (scenario: HistoricTurnaroundScenario, seed: number, day: string) => void;
+  startTurnaround: (scenario: HistoricTurnaroundScenario, seed: number, day: string, rulesVersion?: HistoricTurnaroundRulesVersion) => void;
   resumeSave: (slot: SaveSlot) => void;
   advanceYear: () => void;
   openJobOffers: () => void;
@@ -217,13 +219,13 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   );
 
   const startTurnaround = useCallback(
-    (scenario: HistoricTurnaroundScenario, seed: number, day: string) => {
+    (scenario: HistoricTurnaroundScenario, seed: number, day: string, rulesVersion: HistoricTurnaroundRulesVersion = HISTORIC_TURNAROUND_RULES_VERSION) => {
       const warning = startSaveWarning(currentProfile, "season", "this Historic Turnaround");
       const run = () => {
         if (!acquireInteractionLock()) return;
         setError(null);
         update((prev) => {
-          const season = createHistoricTurnaroundSeason(scenario, prev.name || "GM", seed, day);
+          const season = createHistoricTurnaroundSeason(scenario, prev.name || "GM", seed, day, rulesVersion);
           return {
             ...prev,
             active: "season",

@@ -56,7 +56,10 @@ export function teamRatings(state: SeasonState, teamId: string): { off: number; 
   const chem = mine ? (state.meters.locker - 65) * 0.045 : 0;
   const ident =
     mine && state.identity === "aggressive" ? 1.1 : mine && state.identity === "conservative" ? -0.4 : 0;
-  const mod = mine ? state.teamMod : 0;
+  const turnaroundAdjustment = mine && state.flags?.turnaroundDifficultyVersion === "turnaround-difficulty-v1"
+    ? Number(state.flags?.turnaroundStrengthAdjustment ?? 0)
+    : 0;
+  const mod = mine ? state.teamMod + turnaroundAdjustment : 0;
   const focus = mine && state.phase === "regular";
   const promotedId = focus && typeof state.flags["weekly-promotion"] === "string" ? state.flags["weekly-promotion"] : undefined;
   const weeklyOff = focus ? Number(state.flags["weekly-off"] ?? 0) : 0;

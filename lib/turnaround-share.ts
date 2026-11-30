@@ -1,8 +1,9 @@
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import {
-  HISTORIC_TURNAROUND_RULES_VERSION,
   historicScenarioForDate,
   isPublishableHistoricScenario,
+  isSupportedHistoricTurnaroundRulesVersion,
+  type HistoricTurnaroundRulesVersion,
 } from "@/lib/engine/historic-turnaround";
 
 export const TURNAROUND_CHALLENGE_VERSION = "RTRT1";
@@ -10,7 +11,7 @@ export const TURNAROUND_CHALLENGE_VERSION = "RTRT1";
 export type TurnaroundChallenge = {
   date: string;
   scenarioId: string;
-  rulesVersion: string;
+  rulesVersion: HistoricTurnaroundRulesVersion;
   seed: number;
 };
 
@@ -42,12 +43,12 @@ export function decodeTurnaroundChallenge(value: string, today = new Date().toIS
   const body = [version, date, scenarioId, rulesVersion, seedText].join("|");
   if (extra.length || !suppliedChecksum || suppliedChecksum !== checksum(body)) return { status: "invalid", reason: "That challenge link is damaged or incomplete." };
   if (version !== TURNAROUND_CHALLENGE_VERSION || !validDate(date) || date > today) return { status: "invalid", reason: "That challenge date is not available." };
-  if (rulesVersion !== HISTORIC_TURNAROUND_RULES_VERSION) return { status: "invalid", reason: "That challenge uses an incompatible rules version." };
+  if (!isSupportedHistoricTurnaroundRulesVersion(rulesVersion)) return { status: "invalid", reason: "That challenge uses an incompatible rules version." };
   const seed = Number(seedText);
   if (!Number.isSafeInteger(seed)) return { status: "invalid", reason: "That challenge seed is invalid." };
   const scenario = HISTORIC_TURNAROUNDS.find((item) => item.id === scenarioId);
   if (!scenario || !isPublishableHistoricScenario(scenario)) return { status: "invalid", reason: "That scenario is not an approved published setup." };
-  const scheduled = historicScenarioForDate(new Date(`${date}T12:00:00Z`), HISTORIC_TURNAROUNDS);
+  const scheduled = historicScenarioForDate(new Date(`${date}T12:00:00Z`), HISTORIC_TURNAROUNDS, rulesVersion);
   if (scheduled.scenario.id !== scenarioId || scheduled.seed !== seed) return { status: "invalid", reason: "The scenario, date, and seed do not match the approved board." };
   return { status: "accepted", challenge: { date, scenarioId, rulesVersion, seed }, scenario };
 }
