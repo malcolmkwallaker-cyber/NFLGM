@@ -414,6 +414,22 @@ export interface Profile {
     playoffRound: PlayoffRound;
     completedAt: string;
   }>;
+  progression?: {
+    achievements: Array<{
+      id: "season-complete" | "winning-season" | "playoff-builder" | "champion" | "turnaround-target";
+      earnedAt: string;
+      seasonId: string;
+      detail: string;
+    }>;
+    classicCompletions: Array<{
+      seasonId: string;
+      kind: "historical" | "turnaround";
+      scenarioId: string;
+      completedAt: string;
+      wins: number;
+      losses: number;
+    }>;
+  };
 }
 
 export type Action =

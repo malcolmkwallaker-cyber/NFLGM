@@ -106,6 +106,21 @@ function validPortableProfile(value: unknown): value is PortableProfile {
       && typeof row.completedAt === "string"
       && Number.isFinite(Date.parse(row.completedAt)))) return false;
   }
+  if (value.progression !== undefined) {
+    if (!isRecord(value.progression) || !Array.isArray(value.progression.achievements) || !Array.isArray(value.progression.classicCompletions)) return false;
+    if (value.progression.achievements.length > 5 || value.progression.classicCompletions.length > 100) return false;
+    if (!value.progression.achievements.every((row) => isRecord(row)
+      && ["season-complete", "winning-season", "playoff-builder", "champion", "turnaround-target"].includes(String(row.id))
+      && typeof row.earnedAt === "string" && Number.isFinite(Date.parse(row.earnedAt))
+      && typeof row.seasonId === "string" && typeof row.detail === "string")) return false;
+    if (!value.progression.classicCompletions.every((row) => isRecord(row)
+      && typeof row.seasonId === "string"
+      && ["historical", "turnaround"].includes(String(row.kind))
+      && typeof row.scenarioId === "string"
+      && typeof row.completedAt === "string" && Number.isFinite(Date.parse(row.completedAt))
+      && Number.isInteger(row.wins) && (row.wins as number) >= 0
+      && Number.isInteger(row.losses) && (row.losses as number) >= 0)) return false;
+  }
   return true;
 }
 

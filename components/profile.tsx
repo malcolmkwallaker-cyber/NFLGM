@@ -14,6 +14,7 @@ import {
 import { activateSaveSlot, startSaveWarning, type SaveSlot } from "@/lib/save-slots";
 import { milestoneEvents } from "@/lib/analytics/milestones";
 import { recordLocalTurnaroundBest } from "@/lib/leaderboard";
+import { recordCompletedProgression } from "@/lib/progression";
 import { trackFirstAction, trackGameStart, trackNamed } from "@/lib/analytics/track";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -148,7 +149,9 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     try {
       const nextSeason = applyAction(season, action);
       const milestones = milestoneEvents({ beforePhase, afterPhase: nextSeason.phase, action, decisionId });
-      commitProfile(recordLocalTurnaroundBest(writeSeason(currentProfile, nextSeason), nextSeason));
+      const written = writeSeason(currentProfile, nextSeason);
+      const progressed = recordCompletedProgression(written, season, nextSeason);
+      commitProfile(recordLocalTurnaroundBest(progressed, nextSeason));
       for (const name of milestones) trackNamed(name);
       trackFirstAction();
     } catch (err) {

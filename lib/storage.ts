@@ -19,6 +19,7 @@ export function freshProfile(name = "GM"): Profile {
     career: null,
     leagues: [],
     turnaroundBests: [],
+    progression: { achievements: [], classicCompletions: [] },
   };
 }
 
@@ -56,6 +57,7 @@ export function migrateProfile(profile: Profile): Profile {
   next.daily.correctStreak ??= recordedCorrect.current;
   next.daily.bestCorrectStreak ??= recordedCorrect.best;
   next.turnaroundBests ??= [];
+  next.progression ??= { achievements: [], classicCompletions: [] };
   // Retained dates are a lower bound for legacy lifetime progress. Never infer
   // completions beyond the 180 rows we actually have and never backfill rewards.
   next.daily.completedCount ??= new Set(next.daily.results.map((row) => row.date)).size;

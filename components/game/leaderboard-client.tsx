@@ -5,6 +5,7 @@ import { useGame } from "@/components/profile";
 import { Button } from "@/components/ui/button";
 import { localTurnaroundLadder, personalBests } from "@/lib/leaderboard";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
+import { ACHIEVEMENT_CATALOG } from "@/lib/progression";
 
 export function LeaderboardClient() {
   const { profile, ready } = useGame();
@@ -59,6 +60,22 @@ export function LeaderboardClient() {
           </ol>
         </section>
       ) : null}
+
+      <section className="rounded-xl border border-white/10 bg-card p-5" data-testid="local-achievements">
+        <p className="text-[11px] uppercase tracking-[0.18em] text-primary">This device only</p>
+        <h2 className="mt-1 font-display text-3xl tracking-wide">GM achievements</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Achievements are earned from newly recorded, verifiable game completions. Older incomplete records are not guessed or backfilled.</p>
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          {ACHIEVEMENT_CATALOG.map((achievement) => {
+            const earned = profile.progression?.achievements.find((row) => row.id === achievement.id);
+            return <li key={achievement.id} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm">
+              <p className="font-medium"><span aria-hidden="true">{earned ? "✓" : "○"}</span> {achievement.name}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{achievement.criterion}</p>
+              {earned ? <p className="mt-2 text-xs text-primary">Earned · {earned.detail}</p> : <p className="mt-2 text-xs text-muted-foreground">Not earned on this device.</p>}
+            </li>;
+          })}
+        </ul>
+      </section>
 
       <div className="flex flex-wrap gap-2">
         <Button nativeButton={false} render={<Link href="/daily" />}>Play Daily Challenge</Button>
