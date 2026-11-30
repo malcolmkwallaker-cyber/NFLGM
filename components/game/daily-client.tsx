@@ -177,7 +177,7 @@ export function DailyClient({
               </span>
               {revealed && (show || actual) ? (
                 <span className="mt-2 block text-sm">
-                  {show ? `${GRADE_WORD[item.grade]}. ${item.why}` : challenge.fictional ? "This is the highest-scoring process call." : "This is the call the real front office made."}
+                  {show ? `Why it graded here: ${item.why}` : challenge.fictional ? "This is the highest-scoring process call." : "This is the call the real front office made."}
                 </span>
               ) : null}
             </button>
@@ -229,7 +229,7 @@ export function DailyClient({
           </section>
           <ShareCard
             kicker={`Daily #${resultPuzzle} · ${savedChallenge ? challenge.category : "Archived"}`}
-            title={GRADE_WORD[resultGrade]}
+            title={resultGrade === "red" ? "Needs work" : GRADE_WORD[resultGrade]}
             grade={resultGrade}
             line={`${GRADE_EMOJI[resultGrade]} · streak ${profile.daily.streak}`}
             text={dailyShareText({
