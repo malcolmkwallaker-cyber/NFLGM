@@ -464,6 +464,8 @@ export function applyAction(state: SeasonState, action: Action): SeasonState {
       return doPlayWeek(next);
     case "playoff":
       return doPlayoff(next);
+    case "coach-sim":
+      return runCoachPlan(next).state;
     case "sim":
       return simulateUntil(next, action.until, { stopAtDecision: true });
     default:
@@ -3296,6 +3298,92 @@ export function simulateUntil(
     current = applyAction(current, action);
   }
   return current;
+}
+
+export const COACH_PLAN_VERSION = "balanced-unit-plan-v1";
+const COACH_PLAN_RECEIPT_FLAG = "coachPlan:lastReceipt";
+
+export type CoachPlanReceipt = {
+  plan: typeof COACH_PLAN_VERSION;
+  choices: number;
+  games: number;
+  startWeek: number;
+  endWeek: number;
+  stopReason: "major-decision" | "trade-offer" | "playoffs" | "fired" | "recap" | "not-regular" | "limit";
+  stopLabel: string;
+};
+
+function isRoutineCoachDecision(decision: Decision): boolean {
+  return decision.id === "week-practice" || decision.id === "week-matchup";
+}
+
+function coachPlanChoice(state: SeasonState, decision: Decision): string {
+  const ratings = teamRatings(state, state.teamId);
+  if (decision.id === "week-practice") {
+    return ratings.off <= ratings.def ? "reps-offense" : "reps-defense";
+  }
+  if (decision.id === "week-matchup") {
+    return ratings.off <= ratings.def ? "attack" : "contain";
+  }
+  throw new Error(`The coach plan cannot resolve ${decision.id}`);
+}
+
+function coachStop(state: SeasonState): Pick<CoachPlanReceipt, "stopReason" | "stopLabel"> | null {
+  if (state.phase === "playoffs") return { stopReason: "playoffs", stopLabel: "the playoffs" };
+  if (state.phase === "fired") return { stopReason: "fired", stopLabel: "the owner’s decision" };
+  if (state.phase === "recap") return { stopReason: "recap", stopLabel: "the season recap" };
+  if (state.phase !== "regular") return { stopReason: "not-regular", stopLabel: state.phase };
+  if (state.shop) return { stopReason: "trade-offer", stopLabel: "a trade offer" };
+  if (state.activeDecision && !isRoutineCoachDecision(state.activeDecision)) {
+    return { stopReason: "major-decision", stopLabel: `${state.activeDecision.kicker}: ${state.activeDecision.title}` };
+  }
+  return null;
+}
+
+function runCoachPlan(initial: SeasonState): { state: SeasonState; receipt: CoachPlanReceipt } {
+  let state = initial;
+  const startWeek = state.week;
+  let choices = 0;
+  let games = 0;
+  let stop = coachStop(state);
+  for (let guard = 0; !stop && guard < 80; guard += 1) {
+    if (state.activeDecision) {
+      state = applyAction(state, { type: "decide", choiceId: coachPlanChoice(state, state.activeDecision) });
+      choices += 1;
+    } else {
+      const before = state.results.filter((game) => game.home === state.teamId || game.away === state.teamId).length;
+      state = applyAction(state, { type: "play-week" });
+      games += state.results.filter((game) => game.home === state.teamId || game.away === state.teamId).length - before;
+    }
+    stop = coachStop(state);
+  }
+  const resolvedStop = stop ?? { stopReason: "limit" as const, stopLabel: "the coach-plan safety limit" };
+  const receipt: CoachPlanReceipt = {
+    plan: COACH_PLAN_VERSION,
+    choices,
+    games,
+    startWeek,
+    endWeek: state.week,
+    ...resolvedStop,
+  };
+  state.flags[COACH_PLAN_RECEIPT_FLAG] = JSON.stringify(receipt);
+  return { state, receipt };
+}
+
+export function coachPlanPreview(state: SeasonState): CoachPlanReceipt {
+  return runCoachPlan(clone(state)).receipt;
+}
+
+export function coachPlanReceipt(state: SeasonState): CoachPlanReceipt | null {
+  const raw = state.flags[COACH_PLAN_RECEIPT_FLAG];
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<CoachPlanReceipt>;
+    if (parsed.plan !== COACH_PLAN_VERSION || !Number.isInteger(parsed.choices) || !Number.isInteger(parsed.games)) return null;
+    return parsed as CoachPlanReceipt;
+  } catch {
+    return null;
+  }
 }
 
 export function weekMatchup(state: SeasonState) {

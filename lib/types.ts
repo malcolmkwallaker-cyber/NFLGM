@@ -484,4 +484,5 @@ export type Action =
   | { type: "decide"; choiceId: string }
   | { type: "play-week" }
   | { type: "playoff" }
+  | { type: "coach-sim" }
   | { type: "sim"; until: "playoffs" | "recap" };

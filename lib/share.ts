@@ -1,6 +1,7 @@
 import { GRADE_EMOJI, GRADE_WORD } from "@/lib/engine/daily";
 import type { DailyResult, GradeColor, LeagueEntry, SeasonState } from "@/lib/types";
 import { teamById } from "@/lib/data/teams";
+import { dailyPublicSharePath } from "@/lib/daily-share-metadata";
 
 export function dailyShareText(input: {
   puzzle: number;
@@ -20,7 +21,7 @@ export function dailyShareText(input: {
     `${GRADE_WORD[input.grade]} · ${input.streak > 0 ? `🔥 ${input.streak}` : "streak starts tomorrow"}`,
     input.pick ? `Pick: ${input.pick}` : null,
     input.verdict ? `Verdict: ${input.verdict}` : null,
-    "runtheroster.com",
+    `runtheroster.com${dailyPublicSharePath(input.date)}`,
     "",
     `RTR1|D|${input.date}|${input.challengeId}|${input.optionId}|${input.grade}|${input.streak}`,
   ].filter((line): line is string => line !== null).join("\n");
