@@ -215,7 +215,7 @@ export function DailyClient({
                 <p className="mt-2 font-medium">{outcome.gameResult} vs. {outcome.opponent}</p>
                 <p className="mt-1 text-muted-foreground">{outcome.summary}</p>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Cap effect: {outcome.capDeltaMillions === 0 ? "$0" : `−$${Math.abs(outcome.capDeltaMillions)}M`} · ${outcome.capAfterMillions === 0 ? "$0" : `$${outcome.capAfterMillions}M`} remaining
+                  Cap effect: {outcome.capDeltaMillions === 0 ? "$0" : `−$${Math.abs(outcome.capDeltaMillions)}M`} · {outcome.capAfterMillions === 0 ? "$0" : `$${outcome.capAfterMillions}M`} remaining
                 </p>
               </div>
             ) : null}
