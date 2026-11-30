@@ -3,6 +3,7 @@ import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
 import { challengeForDate, challengeIdForDate } from "@/lib/engine/daily";
 
 const AUTHORED_IDS = Array.from({ length: 20 }, (_, index) => `fictional-${String(index + 39).padStart(3, "0")}`);
+const NEXT_AUTHORED_IDS = ["fictional-059", "fictional-060", "fictional-061"];
 
 describe("reviewed future Daily content", () => {
   it("keeps the authored batch on unserved December dates without moving IDs", () => {
@@ -14,7 +15,7 @@ describe("reviewed future Daily content", () => {
   });
 
   it("uses scenario-specific options and deterministic football consequences", () => {
-    for (const id of AUTHORED_IDS) {
+    for (const id of [...AUTHORED_IDS, ...NEXT_AUTHORED_IDS]) {
       const board = DAILY_CHALLENGES.find((challenge) => challenge.id === id)!;
       expect(board).toBeDefined();
       expect(board.fictional).toBe(true);
@@ -30,6 +31,13 @@ describe("reviewed future Daily content", () => {
       expect(board.options.every((option) => Number.isFinite(option.simulation!.capDeltaMillions) && Number.isFinite(option.simulation!.capAfterMillions))).toBe(true);
       expect(board.whatHappened).toMatch(/Deterministic simulation/i);
     }
+  });
+
+  it("adds the next reviewed boards without exposing later dates early", () => {
+    expect(challengeIdForDate(new Date("2026-12-21T12:00:00Z"))).toBe("fictional-059");
+    expect(challengeIdForDate(new Date("2026-12-22T12:00:00Z"))).toBe("fictional-060");
+    expect(challengeIdForDate(new Date("2026-12-23T12:00:00Z"))).toBe("fictional-061");
+    expect(challengeIdForDate(new Date("2026-12-24T00:00:00Z"))).toBe("fictional-062");
   });
 
   it("does not rewrite already-served fictional boards or the existing pilot", () => {
