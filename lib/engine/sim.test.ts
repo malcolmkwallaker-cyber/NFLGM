@@ -31,7 +31,7 @@ describe("daily challenge", () => {
   });
 
   it("keeps the Daily bank labels honest", () => {
-    expect(DAILY_CHALLENGES.filter((challenge) => !challenge.fictional)).toHaveLength(33);
+    expect(DAILY_CHALLENGES.filter((challenge) => !challenge.fictional)).toHaveLength(46);
     expect(DAILY_CHALLENGES.filter((challenge) => challenge.fictional)).toHaveLength(68);
     expect(DAILY_CHALLENGES.filter((challenge) => challenge.fictional).every((challenge) => challenge.situation.includes("original fictional scenario"))).toBe(true);
   });
@@ -44,7 +44,7 @@ describe("daily challenge", () => {
   });
 
   it("uses a deterministic date-based option order instead of a fixed best-answer slot", () => {
-    const challenge = DAILY_CHALLENGES[33];
+    const challenge = DAILY_CHALLENGES.find(({ id }) => id === "fictional-001")!;
     const first = dailyOptionOrder(challenge, "2026-10-24").map((option) => option.id);
     const replay = dailyOptionOrder(challenge, "2026-10-24").map((option) => option.id);
     const laterOrders = ["2026-10-25", "2026-10-26", "2026-10-27"].map((day) => dailyOptionOrder(challenge, day).map((option) => option.id));
@@ -65,7 +65,7 @@ describe("daily challenge", () => {
     const legacyDate = new Date("2026-10-23T12:00:00Z");
     const legacyIndex = ((puzzleNumber(legacyDate) % 33) + 33) % 33;
     expect(challengeForDate(legacyDate).challenge.id).toBe(DAILY_CHALLENGES[legacyIndex]?.id);
-    expect(challengeForDate(new Date("2026-10-24T12:00:00Z")).challenge.id).toBe(DAILY_CHALLENGES[33]?.id);
+    expect(challengeForDate(new Date("2026-10-24T12:00:00Z")).challenge.id).toBe("fictional-001");
   });
 
   it("uses one earned freeze for exactly one missed day without inventing a result", () => {

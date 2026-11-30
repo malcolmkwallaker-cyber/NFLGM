@@ -1,4 +1,5 @@
 import type { DailyChallenge, DailyOption } from "@/lib/types";
+import { AUTHORED_FICTIONAL_DAILY } from "@/lib/data/authored-fictional-daily";
 
 type Spec = { category: DailyChallenge["category"]; title: string; situation: string };
 
@@ -206,9 +207,23 @@ const CENTER_DEADLINE_OPTIONS: DailyOption[] = [
 ];
 
 export const FICTIONAL_DAILY_CHALLENGES: DailyChallenge[] = ORDERED_SPECS.map((spec, index) => {
+  const id = `fictional-${String(index + 1).padStart(3, "0")}`;
+  const authored = AUTHORED_FICTIONAL_DAILY[id];
   const centerDeadline = spec.title === "Deadline help at center";
+  if (authored) {
+    return {
+      id,
+      fictional: true,
+      category: spec.category,
+      year: 0,
+      team: "SIM",
+      teamName: "Fictional franchise",
+      ...authored,
+      options: authored.options.map((option) => ({ ...option, simulation: option.simulation ? { ...option.simulation } : undefined })),
+    };
+  }
   return {
-    id: `fictional-${String(index + 1).padStart(3, "0")}`,
+    id,
     fictional: true,
     category: spec.category,
     year: 0,
