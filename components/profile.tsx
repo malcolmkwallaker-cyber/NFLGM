@@ -26,6 +26,7 @@ type GameContextValue = {
   notice: (message: string) => void;
   confirmAction: (message: string, action: () => void, options?: { title?: string; confirmLabel?: string }) => void;
   update: (recipe: (profile: Profile) => Profile) => void;
+  replaceProfile: (profile: Profile) => boolean;
   setPro: (on: boolean) => void;
   dispatch: (action: Action) => void;
   startSeason: (teamId: string, historicalId?: string, warningAccepted?: boolean) => void;
@@ -71,6 +72,13 @@ function commitProfile(next: Profile) {
   listeners.forEach((listener) => listener());
 }
 
+function commitImportedProfile(next: Profile): boolean {
+  if (!saveProfile(next)) return false;
+  currentProfile = next;
+  listeners.forEach((listener) => listener());
+  return true;
+}
+
 function clientReady() {
   return true;
 }
@@ -114,6 +122,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const update = useCallback((recipe: (profile: Profile) => Profile) => {
     commitProfile(recipe(currentProfile));
   }, []);
+  const replaceProfile = useCallback((next: Profile) => commitImportedProfile(next), []);
 
   const notice = useCallback((message: string) => setError(message), []);
   const confirmAction = useCallback((message: string, action: () => void, options?: { title?: string; confirmLabel?: string }) => {
@@ -308,6 +317,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       notice,
       confirmAction,
       update,
+      replaceProfile,
       setPro,
       dispatch,
       startSeason,
@@ -330,6 +340,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       notice,
       confirmAction,
       update,
+      replaceProfile,
       setPro,
       dispatch,
       startSeason,

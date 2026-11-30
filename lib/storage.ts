@@ -81,10 +81,12 @@ export function migrateProfile(profile: Profile): Profile {
 }
 
 export function saveProfile(profile: Profile) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    return true;
   } catch {
     // The in-memory session remains playable when storage is unavailable.
+    return false;
   }
 }
