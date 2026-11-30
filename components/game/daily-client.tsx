@@ -341,6 +341,8 @@ export function DailyClient({
               date: today,
               challengeId: result.challengeId,
               optionId: result.optionId,
+              pick: option?.label,
+              verdict: option?.why,
             })}
           />
           {showModes ? (

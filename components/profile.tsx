@@ -204,7 +204,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
   const startTurnaround = useCallback(
     (scenario: HistoricTurnaroundScenario, seed: number, day: string) => {
-      const warning = startSaveWarning(currentProfile, "season", "today’s Historic Turnaround");
+      const warning = startSaveWarning(currentProfile, "season", "this Historic Turnaround");
       const run = () => {
         if (!acquireInteractionLock()) return;
         setError(null);

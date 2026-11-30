@@ -9,7 +9,7 @@ import { interpretFreeText } from "@/lib/engine/keywords";
 import { buildSchedule } from "@/lib/engine/schedule";
 import { applyAction, capSpace, createSeason, simulateUntil, standings } from "@/lib/engine/season";
 import { writeWikipedia } from "@/lib/engine/wikipedia";
-import { dailyShareText, parseShare } from "@/lib/share";
+import { dailyShareText, parseShare, turnaroundShareText } from "@/lib/share";
 import { formatContractTerm, formatContractYears, formatMoney } from "@/lib/format";
 
 describe("daily challenge", () => {
@@ -257,7 +257,7 @@ describe("text and shares", () => {
   });
 
   it("shares a streak without inventing a global rank", () => {
-    const text = dailyShareText({ puzzle: 8, category: "Draft", grade: "green", streak: 4, date: "2026-10-23", challengeId: "test", optionId: "pick" });
+    const text = dailyShareText({ puzzle: 8, category: "Draft", grade: "green", streak: 4, date: "2026-10-23", challengeId: "test", optionId: "pick", pick: "Trade to pick 12", verdict: "You kept a premium pick and solved the need." });
     expect(text).toContain("RUN THE ROSTER");
     expect(text).toContain("🔥 4");
     expect(text).toContain("runtheroster.com");
@@ -265,7 +265,18 @@ describe("text and shares", () => {
     expect(text).not.toContain("better than");
     expect(text).toContain("RTR1|D|");
     expect(text).not.toContain("NFLGM1|D|");
+    expect(text).toContain("Pick: Trade to pick 12");
+    expect(text).toContain("Verdict: You kept a premium pick and solved the need.");
     expect(parseShare(text, "Taylor")?.score).toBe(100);
+  });
+
+  it("shares a Turnaround result with a spoiler-free exact-board link and local-only label", () => {
+    const text = turnaroundShareText({ title: "Dallas falls short", score: 712, record: "11-6", grade: "A", date: "2026-11-30", scenarioId: "dal-2010", seed: 42, rulesVersion: "rules-v2", challengeUrl: "https://runtheroster.com/turnaround/?challenge=setup-only" });
+    expect(text).toContain("Score 712 · 11-6 · grade A");
+    expect(text).toContain("Unofficial friend challenge");
+    expect(text).toContain("not a global rank");
+    expect(text).not.toContain("GM name");
+    expect(parseShare(text, "Taylor")).toMatchObject({ kind: "season", score: 712 });
   });
 
   it("formats negative cap space with the sign before the currency symbol", () => {
