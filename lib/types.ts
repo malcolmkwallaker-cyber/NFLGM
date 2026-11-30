@@ -408,6 +408,10 @@ export interface Profile {
     testerMode?: boolean;
     soundEnabled?: boolean;
     soundVolume?: number;
+    gameplayTutorial?: {
+      status: "pending" | "active" | "completed" | "dismissed";
+      seasonId: string;
+    };
   };
   daily: {
     streak: number;

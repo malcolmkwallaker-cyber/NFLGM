@@ -99,7 +99,7 @@ function MilestoneBanner({ season }: { season: SeasonState }) {
 
 export function Desk() {
   const game = useGame();
-  const { season, ready, interactionLocked, error, clearError, dispatch, profile, advanceYear, openJobOffers, acceptJob, retire } = game;
+  const { season, ready, interactionLocked, error, clearError, dispatch, profile, update, advanceYear, openJobOffers, acceptJob, retire } = game;
   const [note, setNote] = useState("");
   const [shopId, setShopId] = useState("");
   const [rosterView, setRosterView] = useState<"depth" | "division">("depth");
@@ -166,6 +166,16 @@ export function Desk() {
         : "Single Season";
   const currentMarker = navigationMarker ?? phaseNavigationMarker(season);
   const phaseContext = season.phase === "regular" ? `Week ${season.week}` : currentMarker.step.replaceAll("-", " ");
+  const tutorial = profile.settings.gameplayTutorial;
+  const tutorialIsHere = tutorial?.seasonId === season.id && (tutorial.status === "pending" || tutorial.status === "active");
+  const tutorialActive = tutorialIsHere && tutorial.status === "active";
+  const setTutorialStatus = (status: "active" | "completed" | "dismissed") => update((current) => ({
+    ...current,
+    settings: {
+      ...current.settings,
+      gameplayTutorial: { status, seasonId: season.id },
+    },
+  }));
 
   return (
     <div className={`space-y-4 ${interactionLocked ? "pointer-events-none select-none" : ""}`} aria-busy={interactionLocked}>
@@ -181,11 +191,20 @@ export function Desk() {
               {PHASE_TITLE[season.phase]}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {team.abbr} · {record.wins}-{record.losses}
-              {season.phase === "regular" ? (season.activeDecision?.id === "deadline" ? " · Trade deadline, after Week 9" : ` · Week ${season.week}`) : ""} · {titledGmName(season.gmName)} · Seed {season.seed}
+              {teamLabel(team)} · {record.wins}-{record.losses}
+              {season.phase === "regular" ? (season.activeDecision?.id === "deadline" ? " · Trade deadline, after Week 9" : ` · Week ${season.week}`) : ""} · {titledGmName(season.gmName)}
             </p>
-            {["camp", "regular", "playoffs"].includes(season.phase) ? (
-              <dl aria-label="Team cap" className="mt-2 grid grid-cols-3 gap-2 text-[10px] sm:mt-3 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2 sm:text-xs">
+            <details className="mt-1 text-xs text-muted-foreground" data-testid="run-seed-details">
+              <summary className="w-fit cursor-pointer">Run details</summary>
+              <p className="mt-1">Seed {season.seed}. The same setup and seed recreate the same simulated season, so friends can compare the same starting conditions.</p>
+            </details>
+            {["cap", "fa", "camp", "regular", "playoffs"].includes(season.phase) ? (
+              <dl
+                aria-label="Team cap"
+                aria-describedby={tutorialActive && ["cap", "fa", "camp"].includes(season.phase) ? "gameplay-tutorial-copy" : undefined}
+                data-testid="team-cap-summary"
+                className={`mt-3 flex flex-wrap gap-x-6 gap-y-2 rounded-lg text-xs ${tutorialActive && ["cap", "fa", "camp"].includes(season.phase) ? "-m-2 border border-primary/70 bg-primary/10 p-2 ring-2 ring-primary/30" : ""}`}
+              >
                 <div><dt className="text-muted-foreground">{financialLimitLabel(season)}</dt><dd>{money(season.capLimit)}</dd></div>
                 <div><dt className="text-muted-foreground">Committed payroll</dt><dd>{money(committedPayroll(roster))}</dd></div>
                 <div><dt className="text-muted-foreground">{financialRoomLabel(season)}</dt><dd>{money(space)}</dd></div>
@@ -199,6 +218,39 @@ export function Desk() {
       </section>
 
       <MeterHistory season={season} />
+
+      {tutorialIsHere ? (
+        <section aria-label="30-second game tutorial" className="rounded-xl border border-primary/40 bg-primary/10 p-4" data-testid="gameplay-tutorial">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+            {tutorial.status === "pending" ? "Optional 30-second tour" : "Cap guide · in context"}
+          </p>
+          {tutorial.status === "pending" ? (
+            <>
+              <h3 className="mt-1 font-display text-2xl tracking-wide">Learn the meters while you make the calls</h3>
+              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+                Owner, fans and locker room react to your decisions. The tour will highlight cap room when you reach your first signing or cut; it never makes a choice for you.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button onClick={() => setTutorialStatus("active")} data-testid="start-gameplay-tutorial">Show me</Button>
+                <Button variant="ghost" onClick={() => setTutorialStatus("dismissed")}>Skip tour</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p id="gameplay-tutorial-copy" className="mt-1 max-w-2xl text-sm leading-relaxed">
+                {["cap", "fa", "camp"].includes(season.phase)
+                  ? "Watch Cap room, not just the player rating. A signing lowers room; a cut can create room but may leave dead money. Review the displayed before-and-after terms, then confirm only the move you want."
+                  : "Keep making your own calls. When you reach cap management, free agency or camp, the cap-room ledger will be highlighted beside the decision."}
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">The tour completes after your first confirmed signing or cut. You can also finish it now.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => setTutorialStatus("completed")}>Finish tour</Button>
+                <Button variant="ghost" onClick={() => setTutorialStatus("dismissed")}>Dismiss</Button>
+              </div>
+            </>
+          )}
+        </section>
+      ) : null}
 
       {["cap", "trade", "draft", "camp", "regular"].includes(season.phase) ? (
         <RosterNeedsStrip roster={roster.filter((player) => player.years > 0)} />

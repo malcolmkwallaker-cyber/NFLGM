@@ -18,6 +18,7 @@ import { recordCompletedProgression } from "@/lib/progression";
 import { trackFirstAction, trackGameStart, trackNamed } from "@/lib/analytics/track";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { tutorialActionCompleted, tutorialForNewRun } from "@/lib/gameplay-tutorial";
 
 type GameContextValue = {
   ready: boolean;
@@ -151,7 +152,12 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       const milestones = milestoneEvents({ beforePhase, afterPhase: nextSeason.phase, action, decisionId });
       const written = writeSeason(currentProfile, nextSeason);
       const progressed = recordCompletedProgression(written, season, nextSeason);
-      commitProfile(recordLocalTurnaroundBest(progressed, nextSeason));
+      let nextProfile = recordLocalTurnaroundBest(progressed, nextSeason);
+      const tutorial = nextProfile.settings.gameplayTutorial;
+      if (tutorial?.status === "active" && tutorial.seasonId === season.id && tutorialActionCompleted(season, nextSeason, action)) {
+        nextProfile = { ...nextProfile, settings: { ...nextProfile.settings, gameplayTutorial: { ...tutorial, status: "completed" } } };
+      }
+      commitProfile(nextProfile);
       for (const name of milestones) trackNamed(name);
       trackFirstAction();
     } catch (err) {
@@ -172,7 +178,12 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
             mode: historicalId ? "historical" : "season",
             historicalId,
           });
-          return { ...prev, active: "season", season };
+          return {
+            ...prev,
+            active: "season",
+            season,
+            settings: { ...prev.settings, gameplayTutorial: tutorialForNewRun(prev.settings.gameplayTutorial, season.id) },
+          };
         });
         trackGameStart(historicalId ? "Historical" : "Season");
         router.push("/play");
@@ -213,7 +224,12 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         setError(null);
         update((prev) => {
           const season = createHistoricTurnaroundSeason(scenario, prev.name || "GM", seed, day);
-          return { ...prev, active: "season", season };
+          return {
+            ...prev,
+            active: "season",
+            season,
+            settings: { ...prev.settings, gameplayTutorial: tutorialForNewRun(prev.settings.gameplayTutorial, season.id) },
+          };
         });
         trackGameStart("Turnaround");
         router.push("/play");

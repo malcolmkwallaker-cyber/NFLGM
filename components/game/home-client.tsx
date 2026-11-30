@@ -37,8 +37,7 @@ export function HomeClient({
                 Call the shot. Live with it in January.
               </h1>
               <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                One sourced historical or clearly labeled original front-office scenario every morning, then a full season if you want the chair: hire the staff,
-                spend the cap, draft, and find out whether the owner still likes you in February.
+                Make the call. See if you were right. Then take the chair for a full season: hire the staff, spend the cap, draft, and find out whether the owner still likes you in February.
               </p>
             </div>
             <div className="mx-auto w-full max-w-[19rem] rounded-2xl border border-white/10 bg-black/20 p-2 shadow-[0_0_42px_rgba(160,255,0,0.08)] sm:max-w-[22rem] lg:max-w-none">
@@ -57,7 +56,7 @@ export function HomeClient({
             <HomeMode
               href="/daily/"
               testId="home-daily-cta"
-              kicker="Mode 1 · Daily Challenge · Free"
+              kicker="Mode 1 · Daily Challenge"
               title={dailyComplete ? "Today’s call is in" : "Make today’s call"}
               body="One historical or original fictional decision, an instant grade, and a transparent review."
               action={dailyComplete ? "View today’s result →" : `Play Daily #${puzzle} →`}
@@ -65,7 +64,7 @@ export function HomeClient({
             <HomeMode
               href="/season"
               testId="home-season-cta"
-              kicker="Mode 2 · Single Season · Free"
+              kicker="Mode 2 · Single Season"
               title="Run one full season"
               body="Hire, trade, draft, manage the locker room, and chase the Super Bowl."
               action="Play Season Mode →"
@@ -73,7 +72,7 @@ export function HomeClient({
             <HomeMode
               href="/career"
               testId="home-career-cta"
-              kicker="Mode 3 · Career GM · Free"
+              kicker="Mode 3 · Career GM"
               title="Build a dynasty"
               body="Play year after year, survive firings, change teams, and leave a legacy."
               action="Play Career Mode →"
@@ -87,7 +86,7 @@ export function HomeClient({
           {ready ? (
             <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
               Play streak {profile.daily.streak} · correct {profile.daily.correctStreak ?? 0}
-              {FREE_TESTING_MODE || !profile.pro ? " · Free" : " · Full access"}
+              {FREE_TESTING_MODE || !profile.pro ? "" : " · Full access"}
             </p>
           ) : null}
         </div>

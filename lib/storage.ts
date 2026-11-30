@@ -51,6 +51,10 @@ export function migrateProfile(profile: Profile): Profile {
   next.settings = { ...freshProfile().settings, ...next.settings };
   next.settings.soundEnabled ??= true;
   next.settings.soundVolume = Math.max(0, Math.min(1, Number(next.settings.soundVolume ?? 0.45)));
+  const tutorial = next.settings.gameplayTutorial;
+  if (tutorial && (!tutorial.seasonId || !["pending", "active", "completed", "dismissed"].includes(tutorial.status))) {
+    delete next.settings.gameplayTutorial;
+  }
   next.daily.freezeTokens ??= 0;
   next.daily.frozenDates ??= [];
   const recordedCorrect = recordedCorrectStreaks(next.daily.results);
