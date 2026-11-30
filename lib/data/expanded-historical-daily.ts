@@ -175,6 +175,45 @@ export const EXPANDED_HISTORICAL_DAILY_CHALLENGES: DailyChallenge[] = [
       { id: "veteran-target", label: "Trade for a veteran receiver", detail: "Use the capital on established production for the title defense.", grade: "red", score: 11, popularity: 0.1, why: "A short-window veteran could not match the career value available at No. 16.", echo: "A repeat-now buyer" },
     ],
   },
+  {
+    id: "brady-2000-pick199", category: "Draft", year: 2000, team: "NE", teamName: "New England Patriots",
+    title: "A sixth-round quarterback at No. 199",
+    situation: "New England reaches pick No. 199 in the sixth round. Michigan quarterback Tom Brady is still available after starting two college seasons, but a late quarterback pick offers no clear rookie role.",
+    question: "How do you use the sixth-round pick?", actualOptionId: "take-brady",
+    whatHappened: "New England drafted Tom Brady 199th overall. He later led the Patriots to six Super Bowl championships, turning a sixth-round depth investment into the defining quarterback outcome in franchise history.",
+    options: [
+      { id: "take-brady", label: "Draft Tom Brady at No. 199", detail: "Carry a fourth quarterback and let performance sort out the depth chart.", grade: "green", score: 99, popularity: 0.51, why: "The modest pick and roster spot produced six championships for New England.", echo: "A patient quarterback scout" },
+      { id: "practice-plan", label: "Draft Brady with a development-only plan", detail: "Keep the same prospect, but protect the veteran hierarchy through camp.", grade: "yellow", score: 78, popularity: 0.18, why: "The player still enters the building, though a rigid depth-chart promise could delay a competition worth having.", echo: "A structured developer" },
+      { id: "other-position", label: "Use No. 199 on special-teams depth", detail: "Prioritize a clearer rookie role over a fourth quarterback.", grade: "orange", score: 27, popularity: 0.2, why: "A cleaner immediate role cannot approach the long-term value of the quarterback on the board.", echo: "A roster-slot optimizer" },
+      { id: "future-pick", label: "Trade the pick for a future sixth", detail: "Avoid the crowded room and preserve the asset for next year.", grade: "red", score: 8, popularity: 0.11, why: "Deferring the same nominal asset would surrender an unmatched result at almost no acquisition premium.", echo: "A perpetual deferrer" },
+    ],
+  },
+  {
+    id: "lewis-1996-pick26", category: "Draft", year: 1996, team: "BAL", teamName: "Baltimore Ravens",
+    title: "Build the new defense at No. 26",
+    situation: "Baltimore's first draft reaches pick No. 26 after the club used No. 4 on tackle Jonathan Ogden. Miami linebacker Ray Lewis is available, giving the new franchise a chance to pair an offensive cornerstone with a defensive one.",
+    question: "What do you do with the second first-round pick?", actualOptionId: "take-lewis",
+    whatHappened: "Baltimore selected Ray Lewis 26th overall. He became a 13-time Pro Bowler, won Defensive Player of the Year twice, earned Super Bowl XXXV MVP, and helped the Ravens win two championships.",
+    options: [
+      { id: "take-lewis", label: "Draft Ray Lewis at No. 26", detail: "Use the second first-rounder on the middle of the new defense.", grade: "green", score: 99, popularity: 0.47, why: "The pick became the identity and leader of two championship defenses.", echo: "A foundation builder" },
+      { id: "short-slide", label: "Move down only within round one", detail: "Add a day-two pick while trying to keep Lewis in range.", grade: "yellow", score: 65, popularity: 0.2, why: "Extra capital helps a new roster, but even a short slide risks losing the player who defined the franchise's defense.", echo: "A controlled trader" },
+      { id: "offense-twice", label: "Add a second offensive starter", detail: "Stack support around the new tackle before addressing defense.", grade: "orange", score: 30, popularity: 0.21, why: "The balanced first round Baltimore actually built delivered far more than concentrating both premium picks on one side.", echo: "An offense-first planner" },
+      { id: "future-first", label: "Trade No. 26 for a future first", detail: "Give the new front office another year to evaluate the roster.", grade: "red", score: 12, popularity: 0.12, why: "Future flexibility would not replace the immediate leader and eventual champion available at the pick.", echo: "A timeline trader" },
+    ],
+  },
+  {
+    id: "watt-2017-pick30", category: "Draft", year: 2017, team: "PIT", teamName: "Pittsburgh Steelers",
+    title: "An edge projection at No. 30",
+    situation: "Pittsburgh reaches pick No. 30 with Wisconsin linebacker T.J. Watt available. His movement and pass-rush profile offer upside, but taking an edge projection in round one asks the staff to trust its development plan.",
+    question: "Do you make the projection at the end of round one?", actualOptionId: "take-watt",
+    whatHappened: "Pittsburgh drafted T.J. Watt 30th overall. He made the 2017 All-Rookie Team, then won 2021 Defensive Player of the Year after tying the league's single-season record with 22.5 sacks.",
+    options: [
+      { id: "take-watt", label: "Draft T.J. Watt at No. 30", detail: "Trust the movement skills and develop the newer edge defender.", grade: "green", score: 98, popularity: 0.45, why: "The projection became an All-Rookie selection and the league's top defensive player within five seasons.", echo: "A projection scout" },
+      { id: "role-package", label: "Draft Watt for a limited rookie package", detail: "Use him on passing downs while he learns the complete role.", grade: "yellow", score: 79, popularity: 0.22, why: "The player remains the right choice, though an overly narrow plan could slow a rookie who was ready to contribute.", echo: "A staged developer" },
+      { id: "safer-edge", label: "Take the more experienced edge defender", detail: "Trade ceiling for a longer college track record at the position.", grade: "orange", score: 33, popularity: 0.21, why: "Experience alone would have missed the traits that produced an elite NFL pass rusher.", echo: "A floor-first evaluator" },
+      { id: "trade-out", label: "Trade out of round one", detail: "Collect two day-two picks instead of making the projection.", grade: "red", score: 14, popularity: 0.12, why: "Pick volume could not match the Defensive Player of the Year outcome available at No. 30.", echo: "A volume drafter" },
+    ],
+  },
 ];
 
 // This is the released calendar sequence, not a derived catalog length/order.
@@ -193,4 +232,7 @@ export const EXPANDED_HISTORICAL_DAILY_IDS = [
   "gonzalez-1997-pick13",
   "montana-1979-pick82",
   "rice-1985-pick16",
+  "brady-2000-pick199",
+  "lewis-1996-pick26",
+  "watt-2017-pick30",
 ] as const;

@@ -108,4 +108,25 @@ export const DAILY_SOURCE_LEDGER: Record<string, DailySourceReview> = {
       { publisher: "San Francisco 49ers", url: "https://www.49ers.com/news/jerry-rice-owns-most-unbreakable-record-in-nfl-history-15469450", supports: ["career receptions, receiving yards and touchdown records"] },
     ],
   },
+  "brady-2000-pick199": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "New England Patriots", url: "https://www.patriots.com/news/tom-brady-bio", supports: ["Brady selected in round six at pick 199", "college starting experience", "six New England championships"] },
+      { publisher: "New England Patriots", url: "https://www.patriots.com/video/25th-anniversary-of-tom-brady-s-199-overall-draft-selection-by-the-patriots-in-2000-nfl-draft", supports: ["pick number and date", "six New England championships"] },
+    ],
+  },
+  "lewis-1996-pick26": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "NFL", url: "https://www.nfl.com/news/ravens-legend-ray-lewis-named-to-nfl-all-time-team-0ap3000001080894", supports: ["Baltimore's second-ever selection at pick 26", "13 Pro Bowls", "two Defensive Player of the Year awards", "two championships and Super Bowl MVP"] },
+      { publisher: "NFL", url: "https://www.nfl.com/news/linebacker-finalists-announced-for-nfl-100-all-time-team-0ap3000001080712", supports: ["1996 pick number", "championships and individual honors"] },
+    ],
+  },
+  "watt-2017-pick30": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Pittsburgh Steelers", url: "https://www.steelers.com/team/transactions/2017", supports: ["Watt selected 30th overall in 2017"] },
+      { publisher: "Pittsburgh Steelers", url: "https://www.steelers.com/news/watt-wins-ap-defensive-player-of-the-year", supports: ["2021 Defensive Player of the Year", "22.5 sacks", "2017 All-Rookie Team"] },
+    ],
+  },
 };

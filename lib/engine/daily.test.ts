@@ -61,6 +61,11 @@ describe("Daily calendar v1", () => {
     expect(challengeIdForDate(at("2027-01-01", "23:59:59.999Z"))).toBe("rg3-2012");
     expect(challengeIdForDate(at("2027-01-02", "00:00:00.000Z"))).toBe("kuechly-2012-pick9");
     expect(challengeIdForDate(at("2027-01-03"))).toBe("wagner-2012-pick47");
+    expect(challengeIdForDate(at("2027-01-14"))).toBe("rice-1985-pick16");
+    expect(challengeIdForDate(at("2027-01-15"))).toBe("brady-2000-pick199");
+    expect(challengeIdForDate(at("2027-01-16"))).toBe("lewis-1996-pick26");
+    expect(challengeIdForDate(at("2027-01-17"))).toBe("watt-2017-pick30");
+    expect(challengeIdForDate(at("2027-01-18"))).toBe("walker-1989");
     expect(new Set(DAILY_CALENDAR_V2_IDS).size).toBe(DAILY_CALENDAR_V2_IDS.length);
   });
 
