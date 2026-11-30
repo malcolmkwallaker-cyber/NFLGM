@@ -243,6 +243,15 @@ export interface SeasonState {
   seasonLength: number;
   identity: Identity;
   meters: { owner: number; fans: number; locker: number };
+  meterHistory?: Array<{
+    year: number;
+    week: number;
+    phase: Phase;
+    owner: number;
+    fans: number;
+    locker: number;
+    label: string;
+  }>;
   owner: { name: string; priority: string; note: string };
   staff: Partial<Record<StaffRole, StaffMember>>;
   market: Record<StaffRole, StaffMember[]>;

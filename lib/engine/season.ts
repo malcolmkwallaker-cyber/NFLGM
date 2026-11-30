@@ -263,6 +263,7 @@ export function createSeason(input: {
       fans: clamp(58 + (strength.off - 78) * 0.4, 45, 78),
       locker: 66,
     },
+    meterHistory: [],
     owner: {
       name: ownerName,
       priority: ownerPriority,
@@ -471,9 +472,34 @@ export function applyAction(state: SeasonState, action: Action): SeasonState {
 }
 
 function bump(state: SeasonState, owner = 0, fans = 0, locker = 0) {
+  state.meterHistory ??= [{
+    year: state.year,
+    week: state.week,
+    phase: state.phase,
+    owner: state.meters.owner,
+    fans: state.meters.fans,
+    locker: state.meters.locker,
+    label: "History begins from this saved value",
+  }];
+  const before = { ...state.meters };
   if (owner !== 0) state.meters.owner = clamp(Math.round(state.meters.owner + owner), 0, 96);
   if (fans !== 0) state.meters.fans = clamp(Math.round(state.meters.fans + fans), 0, 100);
   if (locker !== 0) state.meters.locker = clamp(Math.round(state.meters.locker + locker), 0, 96);
+  if (before.owner !== state.meters.owner || before.fans !== state.meters.fans || before.locker !== state.meters.locker) {
+    const label = state.phase === "regular" || state.phase === "playoffs"
+      ? `${state.phase === "playoffs" ? "Playoffs" : `Week ${state.week}`} meter change`
+      : `${state.phase[0]?.toUpperCase()}${state.phase.slice(1)} meter change`;
+    state.meterHistory.push({
+      year: state.year,
+      week: state.week,
+      phase: state.phase,
+      owner: state.meters.owner,
+      fans: state.meters.fans,
+      locker: state.meters.locker,
+      label,
+    });
+    state.meterHistory = state.meterHistory.slice(-60);
+  }
   if (state.meters.owner <= FIRING_THRESHOLD && state.phase !== "fired" && state.phase !== "recap") {
     fire(state, "Owner confidence collapsed. The chair is already someone else's problem.");
   }
@@ -1500,14 +1526,19 @@ function availableProspects(state: SeasonState): Prospect[] {
   return state.prospects.filter((p) => !taken.has(p.id) && p.perceived > 0);
 }
 
-function needs(roster: Player[]): Set<Pos> {
+const ROSTER_NEED_TARGETS: Partial<Record<Pos, number>> = { QB: 2, RB: 2, WR: 3, TE: 1, OL: 4, DL: 2, EDGE: 2, LB: 2, CB: 2, S: 2, K: 1 };
+
+export function rosterNeeds(roster: Player[]) {
   const count: Partial<Record<Pos, number>> = {};
   for (const player of roster) count[player.pos] = (count[player.pos] ?? 0) + 1;
-  const target: Partial<Record<Pos, number>> = { QB: 2, RB: 2, WR: 3, TE: 1, OL: 4, DL: 2, EDGE: 2, LB: 2, CB: 2, S: 2, K: 1 };
+  return (Object.keys(ROSTER_NEED_TARGETS) as Pos[])
+    .map((pos) => ({ pos, count: count[pos] ?? 0, target: ROSTER_NEED_TARGETS[pos] ?? 1 }))
+    .filter((entry) => entry.count < entry.target);
+}
+
+function needs(roster: Player[]): Set<Pos> {
   const out = new Set<Pos>();
-  (Object.keys(target) as Pos[]).forEach((pos) => {
-    if ((count[pos] ?? 0) < (target[pos] ?? 1)) out.add(pos);
-  });
+  rosterNeeds(roster).forEach(({ pos }) => out.add(pos));
   return out;
 }
 
@@ -3270,6 +3301,17 @@ export function rolloverSeason(state: SeasonState): SeasonState {
   next.meters.owner = clamp(Math.round(next.meters.owner * 0.7 + 66 * 0.3), 35, 90);
   next.meters.fans = clamp(Math.round(next.meters.fans * 0.8 + 58 * 0.2), 30, 90);
   next.meters.locker = clamp(Math.round(next.meters.locker * 0.85 + 64 * 0.15), 30, 90);
+  next.meterHistory ??= [];
+  next.meterHistory.push({
+    year: next.year,
+    week: next.week,
+    phase: next.phase,
+    owner: next.meters.owner,
+    fans: next.meters.fans,
+    locker: next.meters.locker,
+    label: "Offseason reset",
+  });
+  next.meterHistory = next.meterHistory.slice(-60);
   const meterReset = `Offseason reset: owner confidence moved from ${priorMeters.owner} to ${next.meters.owner} (70% prior, 30% baseline 66); fans ${priorMeters.fans} → ${next.meters.fans} (80% prior, 20% baseline 58); locker ${priorMeters.locker} → ${next.meters.locker} (85% prior, 15% baseline 64).`;
   for (const team of Object.values(next.teams)) {
     team.wins = 0;

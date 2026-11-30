@@ -13,7 +13,7 @@ import { capSpace, committedPayroll, financialLimitLabel, financialRoomLabel, ma
 import { ROLE_LABEL } from "@/lib/data/staff";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -164,6 +164,12 @@ export function Desk() {
           <Meters season={season} />
         </div>
       </section>
+
+      <MeterHistory season={season} />
+
+      {["cap", "trade", "draft", "camp", "regular"].includes(season.phase) ? (
+        <RosterNeedsStrip roster={roster.filter((player) => player.years > 0)} />
+      ) : null}
 
       {error ? (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm">
@@ -349,20 +355,72 @@ function Leader({ label, name, line }: { label: string; name: string; line: stri
 function Headlines({ season }: { season: SeasonState }) {
   const counterExplanation = season.faNegotiation?.status === "counter" ? season.faNegotiation.message?.trim() : undefined;
   return (
-    <section className="grid gap-2 md:grid-cols-3">
+    <section className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 md:grid md:snap-none md:grid-cols-3 md:overflow-visible md:pb-0" aria-label="Team headlines" data-testid="headline-carousel">
       {season.headlines.map((headline) => {
         const text = counterExplanation && headline.text.startsWith(counterExplanation)
           ? headline.text.slice(counterExplanation.length).trim()
           : headline.text;
         return (
-          <article key={headline.outlet} className="rounded-xl border border-white/10 bg-card p-3">
+          <article key={headline.outlet} tabIndex={0} aria-label={`${headline.outletName}: ${text}`} className="min-w-[82%] snap-center rounded-xl border border-white/10 bg-card p-3 focus-visible:ring-2 focus-visible:ring-primary md:min-w-0">
             <p className="text-[10px] uppercase tracking-[0.16em] text-primary">{headline.outletName}</p>
             <p className="mt-1 text-sm leading-snug">{text}</p>
           </article>
         );
       })}
-      <p className="text-xs text-muted-foreground md:col-span-3">Headlines are generated on this device from your decisions.</p>
+      <p className="min-w-full text-xs text-muted-foreground md:col-span-3 md:min-w-0">Headlines are generated on this device from your decisions.</p>
     </section>
+  );
+}
+
+function RosterNeedsStrip({ roster }: { roster: Player[] }) {
+  const needs = rosterNeeds(roster);
+  return (
+    <section className="rounded-xl border border-white/10 bg-black/20 px-3 py-2" aria-label="Roster needs" data-testid="shared-needs-strip">
+      <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Roster needs</p>
+      <p className="mt-1 text-sm">
+        {needs.length ? needs.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ") : "No position is below the compact roster target."}
+      </p>
+    </section>
+  );
+}
+
+function MeterHistory({ season }: { season: SeasonState }) {
+  const snapshots = season.meterHistory?.length ? season.meterHistory : [{
+    year: season.year,
+    week: season.week,
+    phase: season.phase,
+    owner: season.meters.owner,
+    fans: season.meters.fans,
+    locker: season.meters.locker,
+    label: "Current saved value",
+  }];
+  const series = [
+    { key: "owner" as const, label: "Owner", color: "#ff9f4a" },
+    { key: "fans" as const, label: "Fans", color: "#8dceff" },
+    { key: "locker" as const, label: "Locker", color: "#a98af0" },
+  ];
+  const points = (key: "owner" | "fans" | "locker") => snapshots.map((snapshot, index) => {
+    const x = snapshots.length === 1 ? 50 : (index / (snapshots.length - 1)) * 100;
+    return `${x},${100 - snapshot[key]}`;
+  }).join(" ");
+  return (
+    <details className="rounded-xl border border-white/10 bg-card px-3 py-2" data-testid="meter-history">
+      <summary className="cursor-pointer text-xs uppercase tracking-[0.16em] text-muted-foreground">Meter history · {snapshots.length} known point{snapshots.length === 1 ? "" : "s"}</summary>
+      <div className="mt-3 grid grid-cols-3 gap-3">
+        {series.map(({ key, label, color }) => (
+          <figure key={key} className="min-w-0">
+            <figcaption className="flex items-baseline justify-between gap-1 text-xs"><span>{label}</span><span className="font-display text-base">{Math.round(season.meters[key])}</span></figcaption>
+            <svg className="mt-1 h-8 w-full" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`${label} history from ${snapshots[0][key]} to ${snapshots.at(-1)![key]}`}>
+              <title>{label} history from {snapshots[0][key]} to {snapshots.at(-1)![key]}</title>
+              <polyline points={points(key)} fill="none" stroke={color} strokeWidth="5" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </figure>
+        ))}
+      </div>
+      <ol className="sr-only">
+        {snapshots.map((snapshot, index) => <li key={`${snapshot.year}-${snapshot.week}-${snapshot.phase}-${index}`}>{snapshot.label}: Owner {snapshot.owner}, Fans {snapshot.fans}, Locker {snapshot.locker}</li>)}
+      </ol>
+    </details>
   );
 }
 
@@ -757,7 +815,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
             : "Finish or close the open negotiation before advancing the market."}
         </p>
       ) : null}
-      <Button variant="outline" className="!h-11" disabled={Boolean(season.faNegotiation)} data-testid="choice-next-wave" onClick={() => dispatch({ type: "next-wave" })}>
+      <Button variant="outline" className="mobile-next-action !h-11" disabled={Boolean(season.faNegotiation)} data-testid="choice-next-wave" onClick={() => dispatch({ type: "next-wave" })}>
         {season.faNegotiation?.status === "counter"
           ? "Answer counteroffer first"
           : season.faNegotiation
@@ -866,7 +924,7 @@ function Trades({
           You used this offseason&apos;s one shop request. Incoming calls remain available, and the shop control resets next season.
         </p>
       )}
-      <Button className="!h-12 !px-4" data-testid="choice-trade-done" onClick={() => dispatch({ type: "trade-done" })}>
+      <Button className="mobile-next-action !h-12 !px-4" data-testid="choice-trade-done" onClick={() => dispatch({ type: "trade-done" })}>
         Close the phones and go to the draft
       </Button>
     </section>
@@ -1062,6 +1120,37 @@ function Camp({
   const selectedPlayers = roster.filter((player) => selected.has(player.id));
   const deadMoney = campCutDeadMoney(season, cutIds);
   const safeSuggestion = campSuggestionPlan(season);
+  const positionGroups = Array.from(new Set(roster.map((player) => player.pos))).map((pos) => ({
+    pos,
+    players: roster.filter((player) => player.pos === pos),
+  }));
+  const playerRow = (player: Player) => {
+    const cut = selected.has(player.id);
+    const protections = cut ? campCutProtections(season, player) : [];
+    return (
+      <label key={player.id} className={`flex items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-white/5 ${cut ? "bg-red-500/5 ring-1 ring-inset ring-red-300/20" : ""}`}>
+        <span className="flex min-w-0 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={cut}
+            aria-label={`Cut ${player.pos} ${player.name}`}
+            className="h-5 w-5 shrink-0 accent-primary"
+            onChange={() => onToggle(player.id)}
+          />
+          <span className="min-w-0">
+            <span className={cut ? "text-muted-foreground line-through" : ""}>{player.pos} {player.name}</span>
+            {protections.length ? (
+              <span className="block text-xs text-amber-200">{protections.join(" · ")} · {money(campCutDeadMoney(season, [player.id]))} dead money</span>
+            ) : null}
+          </span>
+        </span>
+        <span className="shrink-0 text-right text-xs text-muted-foreground">
+          {cut ? <span className="block text-red-200">Selected cut</span> : null}
+          {playerRatingLabel(season, player)} · {money(player.cap)}
+        </span>
+      </label>
+    );
+  };
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between">
@@ -1114,38 +1203,24 @@ function Camp({
             ))}
         </ul>
       </section>
-      <div className="grid gap-1">
-        {roster.map((player) => {
-          const cut = selected.has(player.id);
-          const protections = cut ? campCutProtections(season, player) : [];
+      <div className="space-y-2 md:hidden" data-testid="mobile-camp-groups">
+        {positionGroups.map(({ pos, players }) => {
+          const selectedCount = players.filter((player) => selected.has(player.id)).length;
           return (
-            <label key={player.id} className={`flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-white/5 ${cut ? "bg-red-500/5 ring-1 ring-inset ring-red-300/20" : ""}`}>
-              <span className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={cut}
-                  aria-label={`Cut ${player.pos} ${player.name}`}
-                  className="h-4 w-4 shrink-0 accent-primary"
-                  onChange={() => onToggle(player.id)}
-                />
-                <span>
-                  <span className={cut ? "text-muted-foreground line-through" : ""}>{player.pos} {player.name}</span>
-                  {scoutingRevealLabel(player) ? <span className="block text-xs text-primary">{scoutingRevealLabel(player)}</span> : null}
-                  {protections.length ? (
-                    <span className="block text-xs text-amber-200">{protections.join(" · ")} · {money(campCutDeadMoney(season, [player.id]))} dead money</span>
-                  ) : null}
-                </span>
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {cut ? <span className="mr-1 text-red-200">Selected cut ·</span> : null}
-                {playerRatingLabel(season, player)} · {money(player.cap)}
-              </span>
-            </label>
+            <details key={pos} className="rounded-xl border border-white/10 bg-card px-2 py-1">
+              <summary className="cursor-pointer px-1 py-2 text-sm font-medium" aria-label={`${pos}, ${players.length} players, ${selectedCount} selected to cut`}>
+                {pos} · {players.length} player{players.length === 1 ? "" : "s"}{selectedCount ? ` · ${selectedCount} selected` : ""}
+              </summary>
+              <div className="grid gap-1 pb-1">{players.map(playerRow)}</div>
+            </details>
           );
         })}
       </div>
+      <div className="hidden gap-1 md:grid" data-testid="desktop-camp-list">
+        {roster.map(playerRow)}
+      </div>
       <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
-        <DialogTrigger disabled={!campOk} data-testid="choice-camp" render={<Button className="!h-12 !px-4" />}>
+        <DialogTrigger disabled={!campOk} data-testid="choice-camp" render={<Button className="mobile-next-action !h-12 !px-4" />}>
           Open the season
         </DialogTrigger>
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" data-testid="confirm-cuts-dialog">
@@ -1246,6 +1321,12 @@ function Regular({
                 onClick={() => dispatch({ type: "decide", choiceId: option.id })}
               >
                 <span className="block font-medium">{option.label}</span>
+                <span className="mt-1 block text-sm font-semibold text-foreground" data-testid="weekly-choice-effects">
+                  {decision.id === "deadline" ? <TradeApproval impact={impact} /> : <>
+                    Owner {signed(impact.owner.applied)} · Fans {signed(impact.fans.applied)} · Locker {signed(impact.locker.applied)}
+                  </>}
+                  {lateSeasonStakes(season) ? <> · Playoff readiness {signed(impact.readiness.after - impact.readiness.before)}</> : null}
+                </span>
                 <span className="mt-1 block text-sm text-muted-foreground">
                   {decision.id === "deadline" && option.id === "deal" ? (
                     <>
@@ -1253,18 +1334,12 @@ function Regular({
                       {tradedPlayer ? <> Cap room {money(beforeTradeRoom)} to {money(afterTradeRoom)}. The outside market is closed for the season.</> : null}
                     </>
                   ) : decision.id === "extension" || decision.id === "injury" ? option.detail.split(/ (?:Owner|Fans) [0+−]/)[0] : option.detail}
-                  <span className="mt-1 block" data-testid="weekly-choice-effects">
-                    {decision.id === "deadline" ? <TradeApproval impact={impact} /> : <>
-                      Owner {signed(impact.owner.applied)} · Fans {signed(impact.fans.applied)} · Locker {signed(impact.locker.applied)}
-                    </>}
-                    {lateSeasonStakes(season) ? <> · Playoff readiness {signed(impact.readiness.after - impact.readiness.before)}</> : null}
-                  </span>
                 </span>
               </button>
             );
           })}
           <p role="status" className="text-xs text-muted-foreground">Resolve this desk decision before playing or simming ahead.</p>
-          <Button className="!h-12 w-full px-5 sm:w-auto" type="button" disabled data-testid="play-week">
+          <Button className="mobile-next-action !h-12 w-full px-5 sm:w-auto" type="button" disabled data-testid="play-week">
             Choose an option to unlock Week {season.week}
           </Button>
         </div>
@@ -1283,7 +1358,7 @@ function Regular({
           <p className="mt-2 text-sm text-muted-foreground">
             The rest of the league plays the same week. A win moves the owner. A collapse can end the job before February.
           </p>
-          <Button className="mt-4 !h-12 w-full px-5 sm:w-auto" type="button" data-sound="reveal" disabled={Boolean(season.shop)} data-testid="play-week" onClick={() => dispatch({ type: "play-week" })}>
+          <Button className="mobile-next-action mt-4 !h-12 w-full px-5 sm:w-auto" type="button" data-sound="reveal" disabled={Boolean(season.shop)} data-testid="play-week" onClick={() => dispatch({ type: "play-week" })}>
             Play Week {season.week}
           </Button>
         </div>
@@ -1362,7 +1437,7 @@ function Playoffs({ season }: { season: SeasonState }) {
       ) : (
         <p className="text-sm text-muted-foreground">The other games sort the path. Advance the round when you are ready.</p>
       )}
-      <Button className="!h-12 !px-4" data-sound="reveal" data-testid="play-week" onClick={() => dispatch({ type: "playoff" })}>
+      <Button className="mobile-next-action !h-12 !px-4" data-sound="reveal" data-testid="play-week" onClick={() => dispatch({ type: "playoff" })}>
         {yours ? "Play your game" : "Advance the round"}
       </Button>
     </section>
