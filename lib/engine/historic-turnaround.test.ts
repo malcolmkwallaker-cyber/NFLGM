@@ -103,7 +103,7 @@ describe("historic turnaround challenge contract", () => {
     for (const initial of starts) {
       let season = advanceToFreeAgency(initial);
       expect(season.owner.note).toContain(String(season.year));
-      season = applyAction(season, { type: "next-wave" });
+      if (season.faWave === 1) season = applyAction(season, { type: "next-wave" });
       const firstWave = season.faBoard;
       expect(firstWave).toHaveLength(6);
       expect(firstWave.every((player) => !player.real && player.origin === "modeled-historical-market")).toBe(true);
