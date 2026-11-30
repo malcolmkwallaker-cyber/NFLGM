@@ -177,4 +177,20 @@ export const EXPANDED_HISTORICAL_DAILY_CHALLENGES: DailyChallenge[] = [
   },
 ];
 
-export const EXPANDED_HISTORICAL_DAILY_IDS = EXPANDED_HISTORICAL_DAILY_CHALLENGES.map(({ id }) => id);
+// This is the released calendar sequence, not a derived catalog length/order.
+// Catalog candidates may be rearranged without moving an assigned UTC date.
+export const EXPANDED_HISTORICAL_DAILY_IDS = [
+  "kuechly-2012-pick9",
+  "wagner-2012-pick47",
+  "wilson-2012-pick75",
+  "mack-2014-pick5",
+  "carr-2014-pick36",
+  "fisher-2013-pick1",
+  "mahomes-2017-pick10",
+  "kelce-2013-pick63",
+  "charles-2008-pick73",
+  "shields-1993-pick74",
+  "gonzalez-1997-pick13",
+  "montana-1979-pick82",
+  "rice-1985-pick16",
+] as const;

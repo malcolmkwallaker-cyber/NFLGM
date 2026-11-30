@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAILY_SOURCE_LEDGER } from "@/lib/data/daily-source-ledger";
-import { EXPANDED_HISTORICAL_DAILY_CHALLENGES } from "@/lib/data/expanded-historical-daily";
+import { EXPANDED_HISTORICAL_DAILY_CHALLENGES, EXPANDED_HISTORICAL_DAILY_IDS } from "@/lib/data/expanded-historical-daily";
 
 describe("expanded historical Daily boards", () => {
   it("keeps stable unique identities and genuinely distinct option copy", () => {
@@ -14,6 +14,12 @@ describe("expanded historical Daily boards", () => {
       expect(challenge.options.some(({ id }) => id === challenge.actualOptionId)).toBe(true);
       expect(challenge.whatHappened.length).toBeGreaterThan(80);
     }
+  });
+
+  it("pins the released ID order independently of candidate catalog order", () => {
+    expect(EXPANDED_HISTORICAL_DAILY_IDS).toEqual(EXPANDED_HISTORICAL_DAILY_CHALLENGES.map(({ id }) => id));
+    expect(EXPANDED_HISTORICAL_DAILY_IDS[0]).toBe("kuechly-2012-pick9");
+    expect(EXPANDED_HISTORICAL_DAILY_IDS.at(-1)).toBe("rice-1985-pick16");
   });
 
   it("has a reviewed official first-party source ledger for every factual board", () => {
