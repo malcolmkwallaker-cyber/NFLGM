@@ -1174,6 +1174,7 @@ function Camp({
           />
           <span className="min-w-0">
             <span className={cut ? "text-muted-foreground line-through" : ""}>{player.pos} {player.name}</span>
+            {scoutingRevealLabel(player) ? <span className="block text-xs text-primary">{scoutingRevealLabel(player)}</span> : null}
             {protections.length ? (
               <span className="block text-xs text-amber-200">{protections.join(" · ")} · {money(campCutDeadMoney(season, [player.id]))} dead money</span>
             ) : null}
