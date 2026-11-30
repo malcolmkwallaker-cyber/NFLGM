@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource/outfit/latin.css";
 import "@fontsource/barlow-condensed/latin-500.css";
 import "@fontsource/barlow-condensed/latin-600.css";
@@ -15,6 +15,15 @@ export const metadata: Metadata = {
   },
   description: "Make daily front-office decisions, run a complete football season, or build a multi-year general manager career in a free browser simulation.",
   applicationName: "Run The Roster",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    apple: [{ url: "/brand/app-icon-180.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Run The Roster",
+  },
   openGraph: {
     type: "website",
     url: "https://runtheroster.com/",
@@ -32,6 +41,10 @@ export const metadata: Metadata = {
   other: {
     "google-adsense-account": "ca-pub-3524460167829862",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b1018",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
