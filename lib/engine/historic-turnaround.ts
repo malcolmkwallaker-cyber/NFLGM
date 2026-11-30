@@ -6,8 +6,19 @@ import { teamRatings } from "@/lib/engine/ratings";
 
 export const DALLAS_2010_MODELED_BUDGET = 225;
 
-export const HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v2-original-rosters";
+export const HISTORIC_TURNAROUND_RULES_VERSION = "historic-turnaround-v3-calibrated-difficulty";
 export const HISTORIC_TURNAROUND_EPOCH = Date.UTC(2026, 9, 23);
+
+const TURNAROUND_STRENGTH_ADJUSTMENT: Record<string, number> = {
+  "det-2008": -2.5,
+  "cle-2017": -2.5,
+  "cle-2019": 0,
+  "tb-1976": -1,
+  "phi-2011": -1.5,
+  "dal-2010": -6,
+  "den-2022": -1.5,
+  "hou-2013": -5,
+};
 
 export type HistoricTurnaroundScenario = {
   id: string;
@@ -77,6 +88,8 @@ export function createHistoricTurnaroundSeason(
   season.flags.turnaroundScenarioId = scenario.id;
   season.flags.turnaroundDate = day;
   season.flags.turnaroundRulesVersion = HISTORIC_TURNAROUND_RULES_VERSION;
+  season.flags.turnaroundDifficultyVersion = "turnaround-difficulty-v1";
+  season.flags.turnaroundStrengthAdjustment = TURNAROUND_STRENGTH_ADJUSTMENT[scenario.id] ?? 0;
   season.flags.turnaroundSeed = seed;
   season.flags.historicalRosterScenarioId = definition.scenarioId;
   season.flags.historicalRosterConvention = definition.convention;
