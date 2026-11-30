@@ -370,6 +370,97 @@ export const EXPANDED_HISTORICAL_DAILY_CHALLENGES: DailyChallenge[] = [
       { id: "veteran-only", label: "Keep the veteran plan", detail: "Use the final pick on a clearer special-teams role.", grade: "red", score: 13, popularity: 0.14, why: "Short-term certainty could not match the long-term championship starter available.", echo: "A continuity buyer" },
     ],
   },
+  {
+    id: "colston-2006-pick252", category: "Draft", year: 2006, team: "NO", teamName: "New Orleans Saints",
+    title: "A big receiver with the final compensatory pick",
+    situation: "New Orleans reaches pick No. 252 with Hofstra receiver Marques Colston available. His 6-foot-4 frame and college production offer red-zone upside, but a shoulder injury cost him the 2004 season and the roster already drafted another receiver in round six.",
+    question: "How do you use the late seventh-round pick?", actualOptionId: "take-colston",
+    whatHappened: "New Orleans drafted Marques Colston 252nd overall. He produced six 1,000-yard seasons, became the franchise leader in receptions, receiving yards and receiving touchdowns, and helped win Super Bowl XLIV.",
+    options: [
+      { id: "take-colston", label: "Draft Marques Colston at No. 252", detail: "Bet on size, production and a distinct red-zone role.", grade: "green", score: 99, popularity: 0.4, why: "The final compensatory pick became the franchise's leading receiver and a champion.", echo: "A role-specific scout" },
+      { id: "tight-end-plan", label: "Draft Colston with a flex tight-end plan", detail: "Use the frame inside while he learns the route tree.", grade: "yellow", score: 72, popularity: 0.21, why: "The player remains in the building, but a premature position change could obscure his receiving value.", echo: "A matchup developer" },
+      { id: "smaller-returner", label: "Take the quicker return specialist", detail: "Prioritize a clearer game-day role for the final roster spot.", grade: "orange", score: 30, popularity: 0.25, why: "Immediate special-teams clarity would not replace Colston's starting receiver ceiling.", echo: "A roster-floor GM" },
+      { id: "future-pick", label: "Trade for a future seventh", detail: "Preserve the asset rather than carry another receiver.", grade: "red", score: 11, popularity: 0.14, why: "Deferring a final-round pick could not match the franchise record-holder available now.", echo: "A perpetual deferrer" },
+    ],
+  },
+  {
+    id: "zthomas-1996-pick154", category: "Draft", year: 1996, team: "MIA", teamName: "Miami Dolphins",
+    title: "An undersized linebacker at No. 154",
+    situation: "Miami reaches pick No. 154 in round five with Texas Tech linebacker Zach Thomas available. His instincts and production are outstanding, but his size has pushed him below more conventional middle-linebacker prospects.",
+    question: "Do you trust the processing over the measurements?", actualOptionId: "take-thomas",
+    whatHappened: "Miami drafted Zach Thomas 154th overall. He won AFC Defensive Rookie of the Year, earned seven Pro Bowls and five first-team All-Pro selections, and was elected to the Pro Football Hall of Fame.",
+    options: [
+      { id: "take-thomas", label: "Draft Zach Thomas at No. 154", detail: "Trust his diagnosis, tackling and preparation in the middle.", grade: "green", score: 99, popularity: 0.42, why: "The fifth-round pick became an immediate award winner and Hall of Fame linebacker.", echo: "An instincts-first scout" },
+      { id: "sub-package", label: "Draft Thomas for sub packages first", detail: "Limit early exposure while he proves the size translation.", grade: "yellow", score: 74, popularity: 0.21, why: "The selection stays sound, though a narrow role could delay a rookie ready to lead the defense.", echo: "A staged developer" },
+      { id: "bigger-linebacker", label: "Take the bigger linebacker", detail: "Prefer conventional dimensions for the middle of the defense.", grade: "orange", score: 28, popularity: 0.25, why: "A size threshold would miss the processing and consistency that drove an elite career.", echo: "A prototype room" },
+      { id: "veteran-depth", label: "Trade the pick for veteran depth", detail: "Buy a known special-teams and reserve role.", grade: "red", score: 12, popularity: 0.12, why: "Short-term depth could not approach the defensive leader available at the pick.", echo: "A veteran buyer" },
+    ],
+  },
+  {
+    id: "mathis-2003-pick138", category: "Draft", year: 2003, team: "IND", teamName: "Indianapolis Colts",
+    title: "Trade a future fourth for Mathis",
+    situation: "Indianapolis has a third-round grade on undersized Alabama A&M edge rusher Robert Mathis, but he remains available at pick No. 138. Houston will send the fifth-round pick for next year's fourth, creating a premium to secure the relentless small-school pass rusher.",
+    question: "Do you spend the future pick?", actualOptionId: "trade-take-mathis",
+    whatHappened: "Indianapolis made the trade and drafted Robert Mathis 138th overall. He became the franchise's career sack leader with 123, set an NFL record for sack-forced fumbles and helped the Colts win Super Bowl XLI.",
+    options: [
+      { id: "trade-take-mathis", label: "Trade the future fourth and draft Mathis", detail: "Pay the time premium for the third-round evaluation.", grade: "green", score: 98, popularity: 0.41, why: "The move secured the franchise sack leader and a championship pass rusher.", echo: "A conviction trader" },
+      { id: "offer-future-fifth", label: "Offer only next year's fifth", detail: "Hold the valuation line even if Houston declines.", grade: "yellow", score: 66, popularity: 0.2, why: "Price discipline is reasonable, but the actual premium became modest beside the outcome.", echo: "A guarded bidder" },
+      { id: "wait-edge", label: "Wait for another edge rusher", detail: "Keep next year's better pick and trust the remaining board.", grade: "orange", score: 29, popularity: 0.26, why: "Waiting would abandon the specific evaluation the scouting work had identified.", echo: "A board-depth GM" },
+      { id: "veteran-rusher", label: "Use the future fourth on a veteran", detail: "Seek established production instead of a size projection.", grade: "red", score: 13, popularity: 0.13, why: "A veteran rental could not match Mathis' long-term pressure and championship value.", echo: "A short-window buyer" },
+    ],
+  },
+  {
+    id: "edelman-2009-pick232", category: "Draft", year: 2009, team: "NE", teamName: "New England Patriots",
+    title: "A college quarterback at receiver",
+    situation: "New England reaches pick No. 232 with Kent State quarterback Julian Edelman available. He has never played NFL receiver, but his quickness, open-field running and return potential offer several paths to a roster spot.",
+    question: "Do you make the position conversion?", actualOptionId: "take-edelman",
+    whatHappened: "New England drafted Julian Edelman 232nd overall and moved him to receiver. He became the franchise's second-leading receiver, won three championships and earned Super Bowl LIII MVP after 10 catches for 141 yards.",
+    options: [
+      { id: "take-edelman", label: "Draft Edelman and convert him to receiver", detail: "Build an offensive and return role around his movement skills.", grade: "green", score: 98, popularity: 0.42, why: "The seventh-round conversion became a three-time champion and Super Bowl MVP.", echo: "A role-creation scout" },
+      { id: "returner-first", label: "Draft Edelman as a returner first", detail: "Secure a game-day role before expanding the route work.", grade: "yellow", score: 76, popularity: 0.22, why: "The player remains the right choice, though the receiving development needs a genuine path.", echo: "A staged developer" },
+      { id: "true-receiver", label: "Take the polished college receiver", detail: "Prefer a proven route tree over a full position conversion.", grade: "orange", score: 31, popularity: 0.24, why: "A safer projection would miss the versatility and postseason production Edelman delivered.", echo: "A résumé scout" },
+      { id: "backup-quarterback", label: "Keep Edelman at quarterback", detail: "Develop a mobile reserve rather than changing positions.", grade: "red", score: 14, popularity: 0.12, why: "A rigid position label would block the role that produced his NFL value.", echo: "A position-bound room" },
+    ],
+  },
+  {
+    id: "driver-1999-pick213", category: "Draft", year: 1999, team: "GB", teamName: "Green Bay Packers",
+    title: "Driver or the undrafted market",
+    situation: "Green Bay owns the final pick of the 1999 draft, No. 213. Alcorn State receiver Donald Driver is light, raw in the West Coast offense and viewed as a likely free agent, but his agent expects multiple teams to call if he goes undrafted.",
+    question: "Do you use the pick to secure him?", actualOptionId: "take-driver",
+    whatHappened: "Green Bay drafted Donald Driver 213th overall. He played 14 seasons, retired as the franchise leader with 743 receptions and 10,137 receiving yards, earned multiple Pro Bowls and won Super Bowl XLV.",
+    options: [
+      { id: "take-driver", label: "Draft Donald Driver at No. 213", detail: "Remove the undrafted bidding risk and secure the athlete.", grade: "green", score: 98, popularity: 0.39, why: "The final pick became the franchise's career leader in catches and receiving yards.", echo: "A late-board closer" },
+      { id: "free-agent-pitch", label: "Save the pick and lead the free-agent pitch", detail: "Rely on opportunity and fit to win after the draft.", grade: "yellow", score: 61, popularity: 0.22, why: "The valuation is understandable, but the expected bidding makes a controllable draft pick safer.", echo: "An undrafted recruiter" },
+      { id: "special-teamer", label: "Draft the clearer special-teams player", detail: "Prioritize an immediate final-roster role.", grade: "orange", score: 32, popularity: 0.25, why: "Driver himself developed through special teams while carrying far greater receiving upside.", echo: "A floor-only room" },
+      { id: "future-seventh", label: "Trade for a future seventh", detail: "Defer the last pick rather than choose a raw receiver.", grade: "red", score: 12, popularity: 0.14, why: "A future late pick could not replace the record-setting receiver on the board.", echo: "A perpetual deferrer" },
+    ],
+  },
+  {
+    id: "jallen-2004-pick126", category: "Draft", year: 2004, team: "KC", teamName: "Kansas City Chiefs",
+    title: "A small-school edge at No. 126",
+    situation: "Kansas City reaches pick No. 126 in round four with Idaho State edge rusher Jared Allen available. His motor and college disruption stand out, but the jump from the Big Sky creates a projection against NFL tackles.",
+    question: "Do you bet on the pass-rush production?", actualOptionId: "take-allen",
+    whatHappened: "Kansas City drafted Jared Allen 126th overall. In four Chiefs seasons he recorded 43 sacks, led the league with 15.5 in 2007, earned his first All-Pro and Pro Bowl honors, and later entered the Hall of Fame.",
+    options: [
+      { id: "take-allen", label: "Draft Jared Allen at No. 126", detail: "Trust the motor and production to translate from Idaho State.", grade: "green", score: 97, popularity: 0.4, why: "The fourth-round projection became an elite pass rusher and Hall of Famer.", echo: "A production-and-motor scout" },
+      { id: "rotation-first", label: "Draft Allen for the rotation first", detail: "Use passing downs while he adjusts to NFL tackles.", grade: "yellow", score: 76, popularity: 0.22, why: "The player still enters the program, though an overly narrow role could delay immediate disruption.", echo: "A staged developer" },
+      { id: "major-program-edge", label: "Take the major-program edge", detail: "Prefer familiar competition over the small-school projection.", grade: "orange", score: 29, popularity: 0.25, why: "Competition level would obscure traits and production that translated quickly.", echo: "A pedigree room" },
+      { id: "veteran-rusher", label: "Trade the pick for a veteran rusher", detail: "Buy known pressure for the current season.", grade: "red", score: 13, popularity: 0.13, why: "Short-term certainty could not match the pass-rush value available on a rookie deal.", echo: "A veteran buyer" },
+    ],
+  },
+  {
+    id: "atkins-2010-pick120", category: "Draft", year: 2010, team: "CIN", teamName: "Cincinnati Bengals",
+    title: "Interior speed at No. 120",
+    situation: "Cincinnati reaches pick No. 120 in round four with Georgia defensive tackle Geno Atkins available. He is 6-foot-1 and lighter than a traditional interior anchor, but his first-step quickness offers a different way to disrupt the pocket.",
+    question: "Do you choose penetration over prototype size?", actualOptionId: "take-atkins",
+    whatHappened: "Cincinnati drafted Geno Atkins 120th overall. He earned eight Pro Bowls and two All-Pro selections, and his 75.5 sacks led all NFL defensive tackles during the 2010s.",
+    options: [
+      { id: "take-atkins", label: "Draft Geno Atkins at No. 120", detail: "Build the interior role around speed and leverage.", grade: "green", score: 98, popularity: 0.41, why: "The fourth-round pick became the decade's most productive pass-rushing tackle.", echo: "A disruption-first scout" },
+      { id: "passing-downs", label: "Draft Atkins for passing downs first", detail: "Limit early run snaps while he proves the size translation.", grade: "yellow", score: 75, popularity: 0.22, why: "The selection remains right, though a narrow role could delay a complete interior defender.", echo: "A sub-package planner" },
+      { id: "bigger-tackle", label: "Take the bigger defensive tackle", detail: "Prioritize anchor mass and a conventional early-down role.", grade: "orange", score: 30, popularity: 0.25, why: "A prototype threshold would miss the leverage and first step that redefined the position.", echo: "A measurements room" },
+      { id: "veteran-anchor", label: "Trade for a veteran run anchor", detail: "Solve the immediate floor without a projection.", grade: "red", score: 12, popularity: 0.12, why: "A short-term floor could not approach Atkins' decade of interior disruption.", echo: "A floor buyer" },
+    ],
+  },
 ];
 
 // This is the released calendar sequence, not a derived catalog length/order.
@@ -411,4 +502,14 @@ export const NEXT_HISTORICAL_DAILY_IDS = [
   "sharpe-1990-pick192",
   "davis-1995-pick196",
   "nalen-1994-pick218",
+] as const;
+
+export const FINAL_HISTORICAL_DAILY_IDS = [
+  "colston-2006-pick252",
+  "zthomas-1996-pick154",
+  "mathis-2003-pick138",
+  "edelman-2009-pick232",
+  "driver-1999-pick213",
+  "jallen-2004-pick126",
+  "atkins-2010-pick120",
 ] as const;

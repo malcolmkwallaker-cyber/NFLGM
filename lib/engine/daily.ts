@@ -1,5 +1,5 @@
 import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
-import { EXPANDED_HISTORICAL_DAILY_IDS, FUTURE_HISTORICAL_DAILY_IDS, NEXT_HISTORICAL_DAILY_IDS } from "@/lib/data/expanded-historical-daily";
+import { EXPANDED_HISTORICAL_DAILY_IDS, FINAL_HISTORICAL_DAILY_IDS, FUTURE_HISTORICAL_DAILY_IDS, NEXT_HISTORICAL_DAILY_IDS } from "@/lib/data/expanded-historical-daily";
 import { hashSeed } from "@/lib/engine/rng";
 import type { DailyChallenge, DailyOption, DailyResult, GradeColor, Profile } from "@/lib/types";
 
@@ -8,6 +8,7 @@ export const DAILY_EXPANSION_DATE = "2026-10-24";
 export const DAILY_CALENDAR_V2_DATE = "2027-01-02";
 export const DAILY_CALENDAR_V3_DATE = "2027-04-29";
 export const DAILY_CALENDAR_V4_DATE = "2027-08-29";
+export const DAILY_CALENDAR_V5_DATE = "2028-01-05";
 export const LEGACY_DAILY_IDS = [
   "walker-1989", "rg3-2012", "ricky-1999", "eli-2004", "trubisky-2017", "mahomes-2017",
   "lance-2021", "young-2023", "love-2020", "tua-2020", "lamar-2018", "lt-2001", "goff-2016",
@@ -53,6 +54,11 @@ export const DAILY_CALENDAR_V4_IDS = [
   ...DAILY_CALENDAR_V3_IDS,
 ] as const;
 
+export const DAILY_CALENDAR_V5_IDS = [
+  ...FINAL_HISTORICAL_DAILY_IDS,
+  ...DAILY_CALENDAR_V4_IDS,
+] as const;
+
 export function utcDay(date = new Date()): string {
   return date.toISOString().slice(0, 10);
 }
@@ -66,6 +72,11 @@ export function challengeIdForDate(date = new Date()): string {
   const puzzle = puzzleNumber(date);
   const day = utcDay(date);
   const expansionPuzzle = puzzleNumber(new Date(`${DAILY_EXPANSION_DATE}T00:00:00Z`));
+  if (day >= DAILY_CALENDAR_V5_DATE) {
+    const v5Puzzle = puzzleNumber(new Date(`${DAILY_CALENDAR_V5_DATE}T00:00:00Z`));
+    const v5Index = ((puzzle - v5Puzzle) % DAILY_CALENDAR_V5_IDS.length + DAILY_CALENDAR_V5_IDS.length) % DAILY_CALENDAR_V5_IDS.length;
+    return DAILY_CALENDAR_V5_IDS[v5Index] as string;
+  }
   if (day >= DAILY_CALENDAR_V4_DATE) {
     const v4Puzzle = puzzleNumber(new Date(`${DAILY_CALENDAR_V4_DATE}T00:00:00Z`));
     const v4Index = ((puzzle - v4Puzzle) % DAILY_CALENDAR_V4_IDS.length + DAILY_CALENDAR_V4_IDS.length) % DAILY_CALENDAR_V4_IDS.length;
