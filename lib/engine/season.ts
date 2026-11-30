@@ -263,6 +263,7 @@ export function createSeason(input: {
       fans: clamp(58 + (strength.off - 78) * 0.4, 45, 78),
       locker: 66,
     },
+    meterHistory: [],
     owner: {
       name: ownerName,
       priority: ownerPriority,
@@ -471,9 +472,34 @@ export function applyAction(state: SeasonState, action: Action): SeasonState {
 }
 
 function bump(state: SeasonState, owner = 0, fans = 0, locker = 0) {
+  state.meterHistory ??= [{
+    year: state.year,
+    week: state.week,
+    phase: state.phase,
+    owner: state.meters.owner,
+    fans: state.meters.fans,
+    locker: state.meters.locker,
+    label: "History begins from this saved value",
+  }];
+  const before = { ...state.meters };
   if (owner !== 0) state.meters.owner = clamp(Math.round(state.meters.owner + owner), 0, 96);
   if (fans !== 0) state.meters.fans = clamp(Math.round(state.meters.fans + fans), 0, 100);
   if (locker !== 0) state.meters.locker = clamp(Math.round(state.meters.locker + locker), 0, 96);
+  if (before.owner !== state.meters.owner || before.fans !== state.meters.fans || before.locker !== state.meters.locker) {
+    const label = state.phase === "regular" || state.phase === "playoffs"
+      ? `${state.phase === "playoffs" ? "Playoffs" : `Week ${state.week}`} meter change`
+      : `${state.phase[0]?.toUpperCase()}${state.phase.slice(1)} meter change`;
+    state.meterHistory.push({
+      year: state.year,
+      week: state.week,
+      phase: state.phase,
+      owner: state.meters.owner,
+      fans: state.meters.fans,
+      locker: state.meters.locker,
+      label,
+    });
+    state.meterHistory = state.meterHistory.slice(-60);
+  }
   if (state.meters.owner <= FIRING_THRESHOLD && state.phase !== "fired" && state.phase !== "recap") {
     fire(state, "Owner confidence collapsed. The chair is already someone else's problem.");
   }
@@ -552,7 +578,13 @@ function doHire(state: SeasonState, id: string): SeasonState {
   if (completedStaff) openCap(state);
   state.headlines = makeHeadlines(state, owner >= 0 ? "positive" : "negative", {
     beat: `${member.name} gets the ${role === "hc" ? "headset" : "office"}. ${member.blurb}`,
-    national: `${gmSubject(state.gmName)} hires ${member.name}. ${member.legend ? "The city already knows the name." : "Nobody outside the building has a strong opinion yet."}`,
+    national: member.legend
+      ? `${gmSubject(state.gmName)} paid for a known name in ${member.name}. The hire still has to fit the roster.`
+      : role === "hc"
+        ? `${member.name} gets the headset. Authority is useful only if the staff follows it.`
+        : role === "scout"
+          ? `${member.name} will shape the board. A quiet hire can still decide the loudest weekend.`
+          : `${member.name} brings a ${member.scheme.toLowerCase()} plan. Scheme fit matters more than the press conference.`,
     analytics: `${member.scheme} is the tell. Leadership ${member.leadership}/5, development ${member.development}/5. ${meterChanges(before, state.meters)}${completedStaff ? ` Cap room now ${formatMoney(capSpace(state))}.` : ""}`,
   });
   return state;
@@ -1500,14 +1532,19 @@ function availableProspects(state: SeasonState): Prospect[] {
   return state.prospects.filter((p) => !taken.has(p.id) && p.perceived > 0);
 }
 
-function needs(roster: Player[]): Set<Pos> {
+const ROSTER_NEED_TARGETS: Partial<Record<Pos, number>> = { QB: 2, RB: 2, WR: 3, TE: 1, OL: 4, DL: 2, EDGE: 2, LB: 2, CB: 2, S: 2, K: 1 };
+
+export function rosterNeeds(roster: Player[]) {
   const count: Partial<Record<Pos, number>> = {};
   for (const player of roster) count[player.pos] = (count[player.pos] ?? 0) + 1;
-  const target: Partial<Record<Pos, number>> = { QB: 2, RB: 2, WR: 3, TE: 1, OL: 4, DL: 2, EDGE: 2, LB: 2, CB: 2, S: 2, K: 1 };
+  return (Object.keys(ROSTER_NEED_TARGETS) as Pos[])
+    .map((pos) => ({ pos, count: count[pos] ?? 0, target: ROSTER_NEED_TARGETS[pos] ?? 1 }))
+    .filter((entry) => entry.count < entry.target);
+}
+
+function needs(roster: Player[]): Set<Pos> {
   const out = new Set<Pos>();
-  (Object.keys(target) as Pos[]).forEach((pos) => {
-    if ((count[pos] ?? 0) < (target[pos] ?? 1)) out.add(pos);
-  });
+  rosterNeeds(roster).forEach(({ pos }) => out.add(pos));
   return out;
 }
 
@@ -2450,9 +2487,31 @@ function applyChoice(state: SeasonState, decision: Decision, choice: Choice) {
   pushDecision(state, decision.id === "deadline" ? "Trade deadline" : decision.title, choice.label, choiceLog, choice.swing ?? choice.owner ?? 0);
   state.headlines = makeHeadlines(state, (choice.owner ?? 0) + (choice.fans ?? 0) >= 0 ? "positive" : "negative", {
     beat: choice.log,
-    national: `${gmSubject(state.gmName)} made a call: ${choice.label}.`,
+    national: weeklyNationalReaction(decision, choice, impact),
     analytics: `Owner ${beforeMeters.owner} → ${state.meters.owner} (${weeklyEffect(impact.owner, beforeMeters.owner, state.meters.owner, 96)}), fans ${beforeMeters.fans} → ${state.meters.fans} (${weeklyEffect(impact.fans, beforeMeters.fans, state.meters.fans, 100)}), locker ${beforeMeters.locker} → ${state.meters.locker} (${weeklyEffect(impact.locker, beforeMeters.locker, state.meters.locker, 96)}).${impact.readiness.before === impact.readiness.after ? "" : ` Playoff readiness ${formatSigned(impact.readiness.before)} → ${formatSigned(impact.readiness.after)}.`}`,
   });
+}
+
+function weeklyNationalReaction(
+  decision: Decision,
+  choice: Choice,
+  impact: ReturnType<typeof weeklyChoicePreview>,
+): string {
+  if (decision.id === "deadline") {
+    return choice.id === "deal"
+      ? "Selling now is defensible only if the pick becomes a player. The receipt starts today."
+      : "Keeping the player protects this season. It also keeps every contract-year risk on the desk.";
+  }
+  if (decision.id === "injury") {
+    return choice.tag?.startsWith("injury:play")
+      ? "Availability is not durability. If the gamble fails, urgency will not count as a medical plan."
+      : "Protecting Sunday depth can look timid until the replacement plan has to survive two weeks.";
+  }
+  const approval = impact.owner.applied + impact.fans.applied + impact.locker.applied;
+  if (approval > 2) return "The room bought the call. Results still decide whether confidence was insight or relief.";
+  if (approval < 0) return "That may be conviction. It also spent trust, and the standings will collect the bill.";
+  if (impact.readiness.after > impact.readiness.before) return "The safe headline is boring. The January preparation is not.";
+  return "A measured call avoids a headline today. It still has to create an advantage on Sunday.";
 }
 
 function formatSigned(value: number): string {
@@ -3270,6 +3329,17 @@ export function rolloverSeason(state: SeasonState): SeasonState {
   next.meters.owner = clamp(Math.round(next.meters.owner * 0.7 + 66 * 0.3), 35, 90);
   next.meters.fans = clamp(Math.round(next.meters.fans * 0.8 + 58 * 0.2), 30, 90);
   next.meters.locker = clamp(Math.round(next.meters.locker * 0.85 + 64 * 0.15), 30, 90);
+  next.meterHistory ??= [];
+  next.meterHistory.push({
+    year: next.year,
+    week: next.week,
+    phase: next.phase,
+    owner: next.meters.owner,
+    fans: next.meters.fans,
+    locker: next.meters.locker,
+    label: "Offseason reset",
+  });
+  next.meterHistory = next.meterHistory.slice(-60);
   const meterReset = `Offseason reset: owner confidence moved from ${priorMeters.owner} to ${next.meters.owner} (70% prior, 30% baseline 66); fans ${priorMeters.fans} → ${next.meters.fans} (80% prior, 20% baseline 58); locker ${priorMeters.locker} → ${next.meters.locker} (85% prior, 15% baseline 64).`;
   for (const team of Object.values(next.teams)) {
     team.wins = 0;

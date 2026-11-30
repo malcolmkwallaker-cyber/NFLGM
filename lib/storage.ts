@@ -63,6 +63,15 @@ export function migrateProfile(profile: Profile): Profile {
   next.daily.completedCount ??= new Set(next.daily.results.map((row) => row.date)).size;
   const seasons = [next.season, next.career?.season].filter((season) => season !== null && season !== undefined);
   for (const season of seasons) {
+    season.meterHistory ??= [{
+      year: season.year,
+      week: season.week,
+      phase: season.phase,
+      owner: season.meters.owner,
+      fans: season.meters.fans,
+      locker: season.meters.locker,
+      label: "History begins from this saved value",
+    }];
     season.restructuredIds ??= [];
     season.franchiseTagUsed ??= false;
     season.faPool ??= [];
