@@ -2513,7 +2513,7 @@ function weeklyTradeoffs(decision: Decision): Decision {
     "injury:sit": { detail: "Protect the player and sit him for several weeks. Fans lose a star and teammates see you prioritize health." },
     "owner-check:push": { locker: -1, detail: "Promise to chase wins. The room feels the extra pressure." },
     "owner-check:standard": { owner: -1, detail: "Protect the locker room. The owner wanted a more immediate commitment." },
-    "deadline:keep": { owner: -1, detail: "Keep the player to win now, but give up the draft asset and cap relief." },
+    "deadline:keep": { owner: -1, detail: "Keep the player to win now, but pass on the draft asset and cap relief." },
     "extension:pay": { ...(decision.options.find((option) => option.id === "pay")?.owner !== -3 ? { owner: -1 } : {}),
       detail: `${decision.options.find((option) => option.id === "pay")?.detail.split(" Owner ")[0] ?? ""} The owner takes on a longer commitment.` },
     "rest:play": { locker: -1, detail: "Play for a better seed, but the veterans lose their break." },
@@ -3868,6 +3868,7 @@ export function nextCareerCap(current: number, committedFloor = 0): number {
 
 export function rolloverSeason(state: SeasonState): SeasonState {
   const next = clone(state);
+  const priorCapLimit = next.capLimit;
   persistActiveCapLiabilities(next);
   const currentDeadCleared = state.deadMoney;
   const pushedDeadBecomingCurrent = state.futureDead;
@@ -3986,7 +3987,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
   next.headlines = makeHeadlines(next, "neutral", {
     beat: `Year ${next.year}. The owner already has a version of this meeting on the calendar.`,
     national: `${gmSubject(next.gmName)} is back. The roster is a year older and the cap moved.`,
-    analytics: `Cap ${formatMoney(next.capLimit)}. Prior dead cleared ${formatMoney(currentDeadCleared)}; pushed money now charged ${formatMoney(next.deadMoney)}. ${meterReset}${modeledRetirements.length ? ` Modeled retirements: ${modeledRetirements.join(", ")}.` : ""}`,
+    analytics: `Modeled league limit moved from ${formatMoney(priorCapLimit)} to ${formatMoney(next.capLimit)} for the new season. Prior dead cleared ${formatMoney(currentDeadCleared)}; pushed money now charged ${formatMoney(next.deadMoney)}. ${meterReset}${modeledRetirements.length ? ` Modeled retirements: ${modeledRetirements.join(", ")}.` : ""}`,
   });
   return next;
 }

@@ -788,6 +788,9 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
   const bestQuarterbackUnderContract = yourRoster(season)
     .filter((player) => player.pos === "QB" && player.years > 0)
     .sort((a, b) => b.ovr - a.ovr)[0];
+  const expiringQuarterbacks = season.faWave === 1
+    ? season.faBoard.filter((player) => player.pos === "QB" && player.origin === season.teamId)
+    : [];
   const marketStatus = freeAgencyMarketStatus(season);
   return (
     <section className="space-y-3">
@@ -845,7 +848,9 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
         <p className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-sm text-amber-100">
           Quarterback warning: {bestQuarterbackUnderContract
             ? `your best QB already under contract is ${bestQuarterbackUnderContract.name} at ${bestQuarterbackUnderContract.ovr} overall.`
-            : "you do not have a quarterback under contract."} Re-sign or tag an expiring QB now if the board offers one.
+            : expiringQuarterbacks.length
+              ? `your quarterback${expiringQuarterbacks.length === 1 ? " is" : "s are all"} expiring.`
+              : "you do not have a quarterback under contract."} Re-sign or tag an expiring QB now if the board offers one.
         </p>
       ) : null}
       {negotiatingPlayer && negotiationPreview && season.faNegotiation ? (
@@ -1473,8 +1478,9 @@ function Camp({
             <span className={cut ? "text-muted-foreground line-through" : ""}>{player.pos} {player.name}</span>
             {scoutingRevealLabel(player) ? <span className="block text-xs text-primary">{scoutingRevealLabel(player)}</span> : null}
             {protections.length ? (
-              <span className="block text-xs text-amber-200">{protections.join(" · ")} · {money(campCutDeadMoney(season, [player.id]))} dead money</span>
+              <span className="block text-xs text-amber-200">{protections.join(" · ")}</span>
             ) : null}
+            {cut ? <span className="block text-xs text-muted-foreground">{money(campCutDeadMoney(season, [player.id]))} dead money if released</span> : null}
           </span>
         </span>
         <span className="shrink-0 text-right text-xs text-muted-foreground">
@@ -1582,7 +1588,7 @@ function Camp({
           <p className="text-sm text-muted-foreground" data-testid="camp-cut-effects"><TradeApproval impact={campCutImpactPreview(season, cutIds)} /></p>
           {depthWarnings.length ? (
             <p role="alert" className="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
-              Manual depth override: {depthWarnings.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ")}. The game permits this roster, but you are confirming less than the recommended position minimums.
+              Manual depth override: {depthWarnings.map(({ pos, count, target }) => `${pos === "DL" ? "Defensive line (DL)" : pos} ${count}/${target}`).join(" · ")}. The game permits this roster, but you are confirming less than the recommended position minimums.
             </p>
           ) : null}
           <DialogFooter>

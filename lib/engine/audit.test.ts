@@ -752,6 +752,7 @@ describe("audit regressions", () => {
     const analytics = next.headlines.find((headline) => headline.outlet === "analytics")?.text ?? "";
 
     expect(next.meters).toEqual({ owner: 73, fans: 90, locker: 90 });
+    expect(analytics).toContain(`Modeled league limit moved from $${state.capLimit.toFixed(1)}M to $${next.capLimit.toFixed(1)}M for the new season`);
     expect(analytics).toContain("owner confidence moved from 76 to 73 (70% prior, 30% baseline 66)");
     expect(analytics).toContain("fans 98 → 90 (80% prior, 20% baseline 58)");
     expect(analytics).toContain("locker 95 → 90 (85% prior, 15% baseline 64)");
