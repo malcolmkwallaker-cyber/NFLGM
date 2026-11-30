@@ -13,7 +13,7 @@ import { capSpace, committedPayroll, marketAsk, offerYears, salaryScale } from "
 import { ROLE_LABEL } from "@/lib/data/staff";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, divisionTable, draftCapImpact, draftFinishOverage, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, rosterDepthWarnings, rosterForDisplay, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel,  weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -389,6 +389,8 @@ function Staff({ season, role }: { season: SeasonState; role: StaffRole }) {
 
 function Cap({ season, roster, space }: { season: SeasonState; roster: Player[]; space: number }) {
   const { dispatch } = useGame();
+  const [cutReviewId, setCutReviewId] = useState<string | null>(null);
+  const cutReview = roster.find((player) => player.id === cutReviewId);
   const label = season.capMode === "payroll" ? "payroll room" : "cap space";
   const expiring = roster.filter((player) => player.years <= 0);
   const modeledRetention = Math.round(expiring.reduce((total, player) => total + marketAsk(player, salaryScale(season.capLimit)) * 0.95, 0) * 10) / 10;
@@ -440,10 +442,10 @@ function Cap({ season, roster, space }: { season: SeasonState; roster: Player[];
               </p>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" disabled={player.years <= 0 || alreadyRestructured} data-testid={`choice-re-${player.id}`} onClick={() => dispatch({ type: "cap", choice: "restructure", playerId: player.id })}>
-                {player.years <= 0 ? "Expired — decide in free agency" : alreadyRestructured ? "Already restructured" : "Restructure"}
+              <Button variant="outline" disabled={player.years <= 1 || alreadyRestructured} data-testid={`choice-re-${player.id}`} onClick={() => dispatch({ type: "cap", choice: "restructure", playerId: player.id })}>
+                {player.years <= 0 ? "Expired — decide in free agency" : player.years === 1 ? "Final season — cannot restructure" : alreadyRestructured ? "Already restructured" : "Restructure · Owner 0 · Locker −1"}
               </Button>
-              <Button variant="ghost" disabled={player.years <= 0} data-testid={`choice-cut-${player.id}`} onClick={() => dispatch({ type: "cap", choice: "cut", playerId: player.id })}>
+              <Button variant="ghost" disabled={player.years <= 0} data-testid={`choice-cut-${player.id}`} onClick={() => setCutReviewId(player.id)}>
                 {player.years <= 0
                   ? "No active deal"
                   : alreadyRestructured
@@ -455,6 +457,26 @@ function Cap({ season, roster, space }: { season: SeasonState; roster: Player[];
           );
         })}
       </div>
+      <Dialog open={Boolean(cutReview)} onOpenChange={(open) => { if (!open) setCutReviewId(null); }}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" data-testid="confirm-cap-cut-dialog">
+          <DialogHeader>
+            <DialogTitle>Confirm cap-phase cut</DialogTitle>
+            <DialogDescription>This release cannot be undone after confirmation.</DialogDescription>
+          </DialogHeader>
+          {cutReview ? (
+            <div className="space-y-2 text-sm">
+              <p>{cutReview.pos} {cutReview.name} · {playerRatingLabel(season, cutReview)} · {money(cutReview.cap)}</p>
+              <p>Added dead money: {money(capCutDeadMoney(cutReview))}</p>
+              <p data-testid="cap-cut-effects"><TradeApproval impact={capActionImpactPreview(season, "cut", cutReview)} /></p>
+            </div>
+          ) : null}
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>Keep player</DialogClose>
+            <Button data-testid="confirm-cap-cut" onClick={() => { if (cutReview) dispatch({ type: "cap", choice: "cut", playerId: cutReview.id }); setCutReviewId(null); }}>Confirm release</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <p className="text-xs text-muted-foreground" data-testid="cap-hold-effects">Closing the sheet: <TradeApproval impact={capActionImpactPreview(season, "hold")} /></p>
       <Button className="!h-12 !px-4" disabled={space < 0 && season.capMode === "hard"} data-testid="choice-hold" onClick={() => dispatch({ type: "cap", choice: "hold" })}>
         {space < 0 && season.capMode === "hard" ? "Still over the cap" : "Take this sheet into free agency"}
       </Button>
@@ -490,6 +512,9 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
             : "Your expiring-player decisions are complete. Open the outside market when you are ready."
           : "Up to six outside free agents after CPU-team retention. Elite starters are scarce and carry market premiums; the board includes an affordable option when one exists."}
       </p>
+      {typeof season.flags["retention-skip"] === "string" ? (
+        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm" role="status" data-testid="retention-skip-note">{String(season.flags["retention-skip"])}</p>
+      ) : null}
       {season.faWave === 1 ? (
         <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-muted-foreground">
           The room shown excludes expired prior contracts. Re-signing or tagging one adds the new charge immediately.
@@ -874,6 +899,19 @@ function Draft({ season }: { season: SeasonState }) {
           Future picks owned: {season.extraPicks.filter((extra) => extra.year > season.year).map((extra) => `${extra.year} round ${extra.round}${extra.source ? ` (${extra.source})` : " (earlier trade)"}`).join(" · ")}
         </p>
       ) : null}
+      <Dialog>
+        <DialogTrigger disabled={Boolean(season.pendingDraftTrade)} data-testid="draft-staff-finish-review" render={<Button variant="outline" />}>Let staff finish from round {pick.round}</DialogTrigger>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" data-testid="draft-staff-finish-dialog">
+          <DialogHeader>
+            <DialogTitle>Hand the board to staff?</DialogTitle>
+            <DialogDescription>Staff will make every remaining featured pick, then fill later rounds. It prioritizes roster need, never reveals hidden ratings, and passes rather than adding a rookie contract that fails the same hard-cap projection.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>Keep control</DialogClose>
+            <Button data-testid="draft-staff-finish-confirm" onClick={() => dispatch({ type: "draft-staff-finish" })}>Staff finishes draft</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <div className="grid gap-2">
         {board.map((prospect) => (
           <button

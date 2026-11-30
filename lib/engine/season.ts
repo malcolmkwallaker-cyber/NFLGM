@@ -439,6 +439,8 @@ export function applyAction(state: SeasonState, action: Action): SeasonState {
       return doDraftTrade(next, action.accept);
     case "draft-pass":
       return doDraftPass(next);
+    case "draft-staff-finish":
+      return doDraftStaffFinish(next);
     case "draft-finish":
       return confirmDraftFinish(next, action.confirmedOverage);
     case "camp-selection":
@@ -602,21 +604,20 @@ function doCap(state: SeasonState, choice: "restructure" | "cut" | "hold", playe
     throw new Error(playerId ? "That player has no active contract to change" : "No contract to touch");
   }
   if (choice === "restructure") {
-    if (player.years <= 0) throw new Error("Expired contracts must be re-signed or tagged in free agency");
+    if (player.years <= 1) throw new Error("A contract in its final season cannot be restructured");
     if (state.restructuredIds?.includes(player.id)) throw new Error("That contract was already restructured this year");
     const saved = Math.round(player.cap * 0.3 * 10) / 10;
     player.cap = Math.round((player.cap - saved) * 10) / 10;
     state.futureDead = Math.round((state.futureDead + saved) * 10) / 10;
     persistActiveCapLiabilities(state);
     state.restructuredIds = [...(state.restructuredIds ?? []), player.id];
-    const ownerBefore = state.meters.owner;
-    const ownerDelta = state.owner.priority === "fiscal" ? -1 : 1;
-    bump(state, ownerDelta, 0, -1);
-    pushDecision(state, "Cap", `Restructured ${player.name}`, `Restructured ${player.name}, saving $${saved.toFixed(1)}M now and pushing it forward. Owner ${formatSigned(ownerDelta)}.`, ownerDelta);
+    const impact = capActionImpactPreview(state, "restructure", player);
+    bump(state, impact.owner.requested, impact.fans.requested, impact.locker.requested);
+    pushDecision(state, "Cap", `Restructured ${player.name}`, `Restructured ${player.name}, saving $${saved.toFixed(1)}M now and pushing it forward. Owner 0; locker ${formatSigned(impact.locker.applied)}.`, 0);
     state.headlines = makeHeadlines(state, "neutral", {
       beat: `${player.name}'s number drops this year. The bill does not disappear.`,
       national: "A restructure moves a cap charge into next year. It does not erase salary.",
-      analytics: `About ${formatMoney(saved)} moved into future dead money. Space is now ${formatMoney(capSpace(state))}. Owner confidence ${ownerBefore} → ${state.meters.owner} (${formatSigned(ownerDelta)}); locker ${formatSigned(-1)}.`,
+      analytics: `About ${formatMoney(saved)} moved into future dead money. Space is now ${formatMoney(capSpace(state))}. Restructuring creates no owner-approval bump; locker ${formatSigned(impact.locker.applied)}.`,
     });
     return state;
   }
@@ -624,7 +625,8 @@ function doCap(state: SeasonState, choice: "restructure" | "cut" | "hold", playe
   const dead = capCutDeadMoney(player);
   state.deadMoney = Math.round((state.deadMoney + dead) * 10) / 10;
   persistActiveCapLiabilities(state);
-  bump(state, 0, player.ovr >= 80 ? -5 : -2, player.ovr >= 80 ? -4 : -2);
+  const impact = capActionImpactPreview(state, "cut", player);
+  bump(state, impact.owner.requested, impact.fans.requested, impact.locker.requested);
   pushDecision(state, "Cap", `Cut ${player.name}`, `Cut ${player.name}. Dead money $${dead.toFixed(1)}M.`, -3);
   if (player.ovr >= 82) queueRipple(state, 5, veteranRipple(player));
   state.headlines = makeHeadlines(state, "negative", {
@@ -637,6 +639,16 @@ function doCap(state: SeasonState, choice: "restructure" | "cut" | "hold", playe
 
 export function capCutDeadMoney(player: Player): number {
   return Math.round(player.cap * 0.45 * 10) / 10;
+}
+
+export function capActionImpactPreview(state: SeasonState, choice: "restructure" | "cut" | "hold", player?: Player) {
+  if (choice === "hold") return meterImpactPreview(state, { owner: state.owner.priority === "fiscal" ? 2 : 0 });
+  if (choice === "restructure") return meterImpactPreview(state, { owner: 0, fans: 0, locker: -1 });
+  return meterImpactPreview(state, {
+    owner: 0,
+    fans: player && player.ovr >= 80 ? -5 : -2,
+    locker: player && player.ovr >= 80 ? -4 : -2,
+  });
 }
 
 function biggestCap(roster: Player[]): Player | undefined {
@@ -671,6 +683,18 @@ function openFreeAgency(state: SeasonState): SeasonState {
   state.flags.faMarketNames = state.faPool.map((player) => player.name).join("|");
   state.flags.faShown = "";
   state.faBoard = buildBoard(state, 1);
+  if (state.faBoard.length === 0) {
+    state.flags["retention-skip"] = "No expiring contracts require a retention decision. The desk opened the first outside-market wave automatically.";
+    state.faWave = 2;
+    state.faBoard = buildBoard(state, 2);
+    state.headlines = makeHeadlines(state, "neutral", {
+      beat: "Nobody from your roster reached the retention desk. The outside market is already open.",
+      national: "No ceremonial step. The first outside wave is on the board.",
+      analytics: `${typeof state.flags["last-cap-meter-change"] === "string" ? `${state.flags["last-cap-meter-change"]} ` : ""}${state.flags["retention-skip"]} Space ${formatMoney(capSpace(state))}.`,
+    });
+    return state;
+  }
+  delete state.flags["retention-skip"];
   state.headlines = makeHeadlines(state, "neutral", {
     beat: "Your expiring contracts come first. Re-sign a player, use one franchise tag, or let him reach the market.",
     national: "Every GM says they will be disciplined. The tape from March says otherwise.",
@@ -783,7 +807,7 @@ function buildBoard(state: SeasonState, wave: number): Player[] {
       id: `wave-backup-qb-${state.year}-${state.seed}-${wave}`,
       name: wave === 2 ? "Casey Harlow" : "Drew Langford",
       pos: "QB", ovr: 64, age: 26, cap: Math.round(1.1 * salaryScale(state.capLimit) * 10) / 10,
-      years: 0, potential: 68, real: false, drafted: false, origin: "modeled-open-market",
+      years: 0, potential: 68, real: false, drafted: false, origin: state.historicalId || state.flags.historicalRosterScenarioId ? "modeled-historical-market" : "modeled-open-market",
     });
   }
   const needsKicker = !yourRoster(state).some((player) => player.pos === "K" && player.years > 0);
@@ -1641,6 +1665,44 @@ function doDraftPass(state: SeasonState): SeasonState {
   pushDecision(state, "Draft", "Passed on a pick", `Passed on round ${pick.round}, pick ${pick.overall}.`, 0);
   state.draftCursor += 1;
   advanceCpu(state);
+  return state;
+}
+
+function doDraftStaffFinish(state: SeasonState): SeasonState {
+  if (state.phase !== "draft") throw new Error("The draft is not open");
+  if (state.pendingDraftTrade) throw new Error("Answer the trade offer before handing the board to staff");
+  const startedAt = state.draftPicks[state.draftCursor];
+  let selected = 0;
+  let passed = 0;
+  for (let guard = 0; state.phase === "draft" && state.draftCursor < state.draftPicks.length && guard < 120; guard += 1) {
+    if (state.pendingDraftTrade) {
+      const pick = state.draftPicks[state.draftCursor];
+      if (pick) state.flags[`trade-round-${pick.round}`] = true;
+      state.pendingDraftTrade = null;
+    }
+    const pick = state.draftPicks[state.draftCursor];
+    if (!pick || pick.teamId !== state.teamId) {
+      advanceCpu(state);
+      continue;
+    }
+    const need = needs(yourRoster(state));
+    const prospect = availableProspects(state)
+      .slice()
+      .sort((a, b) => b.perceived + (need.has(b.pos) ? 3 : 0) - (a.perceived + (need.has(a.pos) ? 3 : 0)))
+      .find((candidate) => draftCapImpact(state, pick.round, candidate.pos).overage === 0);
+    if (prospect) {
+      assignPick(state, pick, prospect);
+      pushDecision(state, "Draft", prospect.name, `Staff selected ${prospect.name}, ${prospect.pos}, in round ${pick.round} with no hidden-rating reveal.`, 0);
+      selected += 1;
+    } else {
+      pick.note = pick.note ? `${pick.note} · Staff passed for cap safety` : "Staff passed for cap safety";
+      pushDecision(state, "Draft", "Staff passed", `Staff passed on round ${pick.round}, pick ${pick.overall}; no available rookie contract fit the hard-cap projection.`, 0);
+      passed += 1;
+    }
+    state.draftCursor += 1;
+    advanceCpu(state);
+  }
+  state.flags["draft-staff-handoff"] = `Staff took over from round ${startedAt?.round ?? "current"}: ${selected} featured pick${selected === 1 ? "" : "s"}, ${passed} cap-safety pass${passed === 1 ? "" : "es"}.`;
   return state;
 }
 

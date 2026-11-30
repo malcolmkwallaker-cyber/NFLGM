@@ -581,14 +581,14 @@ describe("audit regressions", () => {
     expect(next.restructuredIds).toEqual([]);
   });
 
-  it("explains the owner effect of a restructure in the decision headline", () => {
+  it("explains that a restructure has no owner-approval bump", () => {
     let state = advanceTo(createSeason({ teamId: "KC", gmName: "Restructure Copy", seed: 1221 }), "cap");
     const player = yourRoster(state).filter((candidate) => candidate.years > 0).sort((a, b) => b.cap - a.cap)[0];
     if (!player) throw new Error("No active contract fixture");
     const before = state.meters.owner;
     state = applyAction(state, { type: "cap", choice: "restructure", playerId: player.id });
-    expect(state.headlines.find((headline) => headline.outlet === "analytics")?.text).toContain(`Owner confidence ${before}`);
-    expect(state.headlines.find((headline) => headline.outlet === "analytics")?.text).toContain(String(state.meters.owner));
+    expect(state.meters.owner).toBe(before);
+    expect(state.headlines.find((headline) => headline.outlet === "analytics")?.text).toContain("no owner-approval bump");
     expect(state.headlines.find((headline) => headline.outlet === "national")?.text).toContain("does not erase salary");
   });
 
@@ -931,7 +931,7 @@ describe("audit regressions", () => {
     expect(state.faPool?.length).toBeGreaterThanOrEqual(8);
     expect((state.faPool ?? []).every((player) => !player.origin || !state.teams[player.origin]?.roster.some((candidate) => candidate.id === player.id))).toBe(true);
     state.capMode = "payroll";
-    state = applyAction(state, { type: "next-wave" });
+    if (state.faWave === 1) state = applyAction(state, { type: "next-wave" });
     expect(state.faBoard).toHaveLength(6);
     const firstOutsideWave = state.faBoard.map((player) => player.id);
     const first = state.faBoard[0];
@@ -1267,10 +1267,12 @@ describe("audit regressions", () => {
   });
 
   it("does not claim expiring players were retained when none reached the market", () => {
-    let state = advanceTo(createSeason({ teamId: "KC", gmName: "Closing Copy Audit", seed: 1029 }), "fa");
+    let state = advanceTo(createSeason({ teamId: "KC", gmName: "Closing Copy Audit", seed: 1029 }), "cap");
     for (const player of yourRoster(state)) player.years = Math.max(1, player.years);
-    state.faBoard = [];
-    state = applyAction(state, { type: "next-wave" });
+    state.capMode = "payroll";
+    state = applyAction(state, { type: "cap", choice: "hold" });
+    expect(state.faWave).toBe(2);
+    expect(state.flags["retention-skip"]).toContain("No expiring contracts");
     state = applyAction(state, { type: "next-wave" });
     state = applyAction(state, { type: "next-wave" });
     expect(state.headlines.find((headline) => headline.outlet === "beat")?.text).toBe("None of your players hit free agency.");

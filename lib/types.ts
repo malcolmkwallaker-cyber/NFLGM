@@ -421,6 +421,7 @@ export type Action =
   | { type: "draft"; prospectId: string; capConfirmation?: { overall: number; overage: number } }
   | { type: "draft-trade"; accept: boolean }
   | { type: "draft-pass" }
+  | { type: "draft-staff-finish" }
   | { type: "draft-finish"; confirmedOverage: number }
   | { type: "camp-selection"; cutIds: string[] }
   | { type: "camp"; cutIds: string[] }
