@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, meterImpactPreview, lateSeasonStakes, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { hasFullAccess } from "@/lib/access";
 import { formatContractTerm, formatMoney, formatPlayoffRound } from "@/lib/format";
@@ -27,16 +27,26 @@ const ROLES: StaffRole[] = ["hc", "oc", "dc", "scout"];
 const DEPTH_POSITIONS: Pos[] = ["QB", "RB", "WR", "TE", "OL", "EDGE", "DL", "LB", "CB", "S", "K"];
 
 function signed(value: number): string {
-  return value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "0";
+  const rounded = Math.round(value * 10) / 10;
+  return rounded > 0 ? `+${rounded}` : rounded < 0 ? `−${Math.abs(rounded)}` : "0";
 }
 
-function meterPreview(effect: { requested: number; applied: number }, ceiling: number): string {
-  return effect.requested === effect.applied
-    ? signed(effect.applied)
-    : `${signed(effect.applied)} applied (${signed(effect.requested)} requested, limit ${effect.requested < 0 ? 0 : ceiling})`;
+type MeterPreviewEffect = { before?: number; after?: number; requested: number; applied: number };
+
+function meterPreview(effect: MeterPreviewEffect, ceiling: number): string {
+  if (Math.abs(effect.requested - effect.applied) < 0.05) return signed(effect.applied);
+  if (effect.requested > 0 && effect.after === ceiling) {
+    return `${signed(effect.applied)} applied (${signed(effect.requested)} requested, capped at ${ceiling})`;
+  }
+  if (effect.requested < 0 && effect.after === 0) {
+    return `${signed(effect.applied)} applied (${signed(effect.requested)} requested, stopped at 0)`;
+  }
+  return effect.before !== undefined && effect.after !== undefined
+    ? `${signed(effect.applied)} applied after whole-point rounding (${signed(effect.requested)} requested)`
+    : `${signed(effect.applied)} applied (${signed(effect.requested)} requested after meter adjustment)`;
 }
 
-function TradeApproval({ impact }: { impact: ReturnType<typeof meterImpactPreview> }) {
+function TradeApproval({ impact }: { impact: { owner: MeterPreviewEffect; fans: MeterPreviewEffect; locker: MeterPreviewEffect } }) {
   return <>Owner {meterPreview(impact.owner, 96)} · Fans {meterPreview(impact.fans, 100)} · Locker {meterPreview(impact.locker, 96)}</>;
 }
 
@@ -568,6 +578,7 @@ function Intro({
       <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{season.owner.name} · fictional owner</p>
       <h2 className="font-display text-2xl tracking-wide">The owner wants {ownerGoal}.</h2>
       <p className="text-sm leading-relaxed text-muted-foreground">{season.owner.note}</p>
+      <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm" data-testid="owner-progress-path"><strong>How to make progress:</strong> {ownerPriorityProgress(season.owner.priority)}</p>
       <label className="block text-sm">
         <span className="text-xs uppercase tracking-wider text-muted-foreground">A note in your own words, optional</span>
         <textarea
@@ -582,7 +593,9 @@ function Intro({
           ["embrace", "Embrace the brief", "Match the owner's stated plan. Owner confidence +8."],
           ["balance", "Split the difference", "Keep the owner's brief on the board, but run a balanced plan. Owner confidence +2."],
           ["defy", "Push back", "Tell the owner the brief is wrong. Owner confidence −6."],
-        ].map(([id, label, detail]) => (
+        ].map(([id, label, detail]) => {
+          const impact = introChoicePreview(season, id, note);
+          return (
           <button
             key={id}
             type="button"
@@ -591,9 +604,11 @@ function Intro({
             onClick={() => dispatch({ type: "intro", choice: id, text: note })}
           >
             <span className="block font-medium">{label}</span>
-            <span className="mt-1 block text-sm text-muted-foreground">{detail}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">{detail.split(" Owner confidence")[0]}</span>
+            <span className="mt-1 block text-xs text-muted-foreground" data-testid="owner-choice-effects"><TradeApproval impact={impact} /></span>
           </button>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
@@ -746,6 +761,9 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
     ? season.faBoard.find((player) => player.id === season.faNegotiation?.playerId)
     : undefined;
   const negotiationPreview = negotiatingPlayer ? freeAgentNegotiationPreview(season, negotiatingPlayer) : null;
+  const askImpact = negotiatingPlayer && negotiationPreview ? freeAgentSigningImpactPreview(season, negotiatingPlayer, negotiationPreview.askAnnual) : null;
+  const securityImpact = negotiatingPlayer && negotiationPreview ? freeAgentSigningImpactPreview(season, negotiatingPlayer, negotiationPreview.securityAnnual) : null;
+  const teamImpact = negotiatingPlayer && negotiationPreview ? freeAgentSigningImpactPreview(season, negotiatingPlayer, negotiationPreview.teamAnnual) : null;
   const expiringKicker = season.faWave === 1 && !yourRoster(season).some((player) => player.pos === "K" && player.years > 0)
     ? season.faBoard.find((player) => player.pos === "K")
     : undefined;
@@ -825,6 +843,7 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
                 Counter: {money(season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual)} per year on a {formatContractTerm(season.faNegotiation.counterYears ?? negotiationPreview.askYears)}.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">{season.faNegotiation.message}</p>
+              <p className="mt-2 text-xs text-muted-foreground" data-testid="fa-counter-effects"><TradeApproval impact={freeAgentSigningImpactPreview(season, negotiatingPlayer, season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual)} /></p>
               {season.capMode === "hard" && (season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual) > space + 0.05 ? (
                 <p role="status" className="mt-2 text-sm text-amber-200">
                   This counter is {money((season.faNegotiation.counterAnnual ?? negotiationPreview.askAnnual) - space)} above your cap room. Walk away or create room before accepting it.
@@ -873,6 +892,13 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
               <p className="mt-2 text-xs text-muted-foreground">
                 Total commitment: ask {money(negotiationPreview.askAnnual * negotiationPreview.askYears)} · security {money(negotiationPreview.securityAnnual * negotiationPreview.securityYears)} · team-friendly {money(negotiationPreview.teamAnnual * negotiationPreview.teamYears)}. Only the annual charge counts against each season&apos;s cap.
               </p>
+              {askImpact && securityImpact && teamImpact ? (
+                <div className="mt-2 space-y-1 text-xs text-muted-foreground" data-testid="fa-offer-effects">
+                  <p>Meet ask: <TradeApproval impact={askImpact} /></p>
+                  <p>Longer term: <TradeApproval impact={securityImpact} /></p>
+                  <p>Lower annual: <TradeApproval impact={teamImpact} /></p>
+                </div>
+              ) : null}
               <p className="mt-2 text-xs text-muted-foreground">Meeting the ask is guaranteed. A lower offer can be accepted, countered, or end talks. You get one submitted offer per player in this market window.</p>
               <Button className="mt-3" variant="ghost" data-testid="choice-fa-cancel" onClick={() => dispatch({ type: "fa-cancel-negotiation" })}>
                 Not now
@@ -1580,6 +1606,7 @@ function Regular({
           <p className="text-sm leading-relaxed text-muted-foreground">{decision.body}</p>
           {decision.options.map((option) => {
             const impact = weeklyChoicePreview(season, decision, option);
+            const risk = weeklyRiskPreview(season, option);
             return (
               <button
                 key={option.id}
@@ -1602,6 +1629,7 @@ function Regular({
                       {tradedPlayer ? <> Cap room {money(beforeTradeRoom)} to {money(afterTradeRoom)}. The outside market is closed for the season.</> : null}
                     </>
                   ) : decision.id === "extension" || decision.id === "injury" ? option.detail.split(/ (?:Owner|Fans) [0+−]/)[0] : option.detail}
+                  {risk ? <span className="mt-1 block text-amber-100" data-testid="weekly-choice-risk">{risk}</span> : null}
                 </span>
               </button>
             );
