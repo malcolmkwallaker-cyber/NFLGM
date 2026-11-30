@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { challengeById, DAILY_CALENDAR_V1_IDS, dailyOptionOrder, GRADE_EMOJI, GRADE_WORD, optionById } from "@/lib/engine/daily";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { archiveBoardsBefore, challengeById, DAILY_CALENDAR_V1_IDS, dailyOptionOrder, GRADE_EMOJI, GRADE_WORD, nextDailyReset, optionById } from "@/lib/engine/daily";
 import { DAILY_CHALLENGES } from "@/lib/data/daily-challenges";
 import { dailyShareText } from "@/lib/share";
 import { useGame } from "@/components/profile";
@@ -25,6 +25,103 @@ function naturalizeEcho(value: string): string {
   return value.replace(/^(A|An|The)\s/, (article) => article.toLowerCase());
 }
 
+function modePromptWasShown(promptId: string): boolean {
+  try {
+    return window.localStorage.getItem(MODE_PROMPT_KEY) === promptId;
+  } catch {
+    return false;
+  }
+}
+
+function rememberModePrompt(promptId: string) {
+  try {
+    window.localStorage.setItem(MODE_PROMPT_KEY, promptId);
+  } catch {
+    // Suggestions can still render for this in-memory session.
+  }
+}
+
+function useResetCountdown() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const update = () => setNow(new Date());
+    update();
+    const timer = window.setInterval(update, 30_000);
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+  if (!now) return null;
+  const reset = nextDailyReset(now);
+  const totalMinutes = Math.max(1, Math.ceil(reset.remainingMs / 60_000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const remaining = hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+  const localTime = reset.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return { remaining, localTime };
+}
+
+function DailyArchive({ today, savedDates }: { today: string; savedDates: Set<string> }) {
+  const boards = useMemo(() => archiveBoardsBefore(today), [today]);
+  const [selectedDay, setSelectedDay] = useState(boards[0]?.day ?? "");
+  const [practiceChoice, setPracticeChoice] = useState<string | null>(null);
+  const board = boards.find((item) => item.day === selectedDay) ?? boards[0];
+  const challenge = board ? challengeById(board.challengeId) : null;
+  const option = challenge && practiceChoice ? optionById(challenge, practiceChoice) : null;
+  if (!board || !challenge) return null;
+  return (
+    <section className="rounded-xl border border-white/10 bg-card p-4" aria-labelledby="daily-archive-title" data-testid="daily-archive">
+      <p className="text-xs uppercase tracking-[0.16em] text-primary">Practice only</p>
+      <h2 id="daily-archive-title" className="mt-1 font-display text-3xl tracking-wide">Daily archive</h2>
+      <p className="mt-2 text-sm text-muted-foreground">Replay a past board. Archive choices never change either streak, freezes, today&apos;s result, saved results, or score entries.</p>
+      <label className="mt-4 block text-xs uppercase tracking-[0.14em] text-muted-foreground" htmlFor="archive-date">Past board</label>
+      <select
+        id="archive-date"
+        className="mt-1 h-11 w-full rounded-lg border border-white/15 bg-background px-3 text-sm"
+        value={board.day}
+        onChange={(event) => { setSelectedDay(event.target.value); setPracticeChoice(null); }}
+      >
+        {boards.map((item) => <option key={item.day} value={item.day}>{item.day} UTC · Daily #{item.puzzle}</option>)}
+      </select>
+      <div className="mt-4" data-testid="archive-board">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline">{challenge.category}</Badge>
+          <Badge variant="secondary">{challenge.fictional ? "Fictional front office" : `${challenge.year} ${challenge.team}`}</Badge>
+          {savedDates.has(board.day) ? <Badge variant="secondary">Saved result remains unchanged</Badge> : null}
+        </div>
+        <h3 className="mt-3 font-display text-3xl tracking-wide">{challenge.title}</h3>
+        <p className="mt-2 text-sm text-muted-foreground">{challenge.situation}</p>
+        <p className="mt-3 font-medium">{challenge.question}</p>
+        <div className="mt-3 space-y-2">
+          {dailyOptionOrder(challenge, board.day).map((item) => {
+            const chosen = option?.id === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`archive-option-${item.id}`}
+                data-sound="reveal"
+                disabled={Boolean(option)}
+                onClick={() => setPracticeChoice(item.id)}
+                className={`block w-full rounded-xl border px-4 py-3 text-left ${chosen ? GRADE_CLASS[item.grade] : "border-white/10 bg-black/20 hover:border-primary/50"}`}
+              >
+                <span className="block font-medium">{item.label}</span>
+                <span className="mt-1 block text-sm text-muted-foreground">{item.detail}</span>
+                {chosen ? <span className="mt-2 block text-sm">{GRADE_EMOJI[item.grade]} {GRADE_WORD[item.grade]} · {item.why}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+        {option ? <p className="mt-3 text-sm" role="status">Practice result only. Your Daily progress was not changed.</p> : null}
+      </div>
+    </section>
+  );
+}
+
 export function DailyClient({
   day,
   puzzle,
@@ -35,6 +132,7 @@ export function DailyClient({
   challengeId: string;
 }) {
   const { profile, ready, playDaily, error, clearError } = useGame();
+  const resetCountdown = useResetCountdown();
   const [locked, setLocked] = useState<string | null>(null);
   const [showModes, setShowModes] = useState(false);
   const resultRef = useRef<HTMLElement>(null);
@@ -52,10 +150,11 @@ export function DailyClient({
     : null;
   const revealed = Boolean(result) || Boolean(locked && option);
   const promptId = result ? `${result.date}:${result.challengeId}:${result.optionId}` : null;
+  const savedDates = useMemo(() => new Set(profile.daily.results.map((row) => row.date)), [profile.daily.results]);
 
   useEffect(() => {
     if (!ready || !locked || !result || !option || !promptId || promptedRef.current) return;
-    if (window.localStorage.getItem(MODE_PROMPT_KEY) === promptId) return;
+    if (modePromptWasShown(promptId)) return;
 
     promptedRef.current = true;
     const resultNode = resultRef.current;
@@ -66,7 +165,7 @@ export function DailyClient({
 
     let timer = 0;
     const openPrompt = () => {
-      window.localStorage.setItem(MODE_PROMPT_KEY, promptId);
+      rememberModePrompt(promptId);
       setShowModes(true);
     };
     const startTimer = () => {
@@ -118,6 +217,7 @@ export function DailyClient({
   const resultGrade = result?.grade ?? option?.grade ?? null;
   const resultPuzzle = result?.puzzle || puzzle;
   const outcome = result?.outcomeSnapshot;
+  const correctStreak = profile.daily.correctStreak ?? 0;
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -129,6 +229,7 @@ export function DailyClient({
       ) : null}
       <header data-testid="daily-board-header">
         <p className="text-[11px] uppercase tracking-[0.2em] text-primary">Daily #{resultPuzzle} · {today} UTC</p>
+        {resetCountdown ? <p className="mt-1 text-xs text-muted-foreground" data-testid="daily-reset-countdown">Next board in {resetCountdown.remaining} · {resetCountdown.localTime} local (midnight UTC)</p> : null}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Badge variant="outline">{savedChallenge || !result ? challenge.category : "Archived"}</Badge>
           <Badge variant="secondary">
@@ -224,14 +325,14 @@ export function DailyClient({
                 <span className="text-foreground">Compare another path:</span> {bestAlternative.label} — {bestAlternative.why}
               </p>
             ) : null}
-            <p className="mt-3 font-display text-2xl tracking-wide">{GRADE_EMOJI[resultGrade]} · Streak {profile.daily.streak}</p>
-            <p className="text-xs text-muted-foreground">This result and streak are saved on this device. No global rank is shown because scores are not uploaded.</p>
+            <p className="mt-3 font-display text-2xl tracking-wide">{GRADE_EMOJI[resultGrade]} · Play streak {profile.daily.streak} · Correct streak {correctStreak}</p>
+            <p className="text-xs text-muted-foreground">Play streak counts consecutive UTC boards played. Correct streak counts consecutive recorded ELITE calls. Both are saved on this device; no global rank is shown because scores are not uploaded.</p>
           </section>
           <ShareCard
             kicker={`Daily #${resultPuzzle} · ${savedChallenge ? challenge.category : "Archived"}`}
             title={resultGrade === "red" ? "Needs work" : GRADE_WORD[resultGrade]}
             grade={resultGrade}
-            line={`${GRADE_EMOJI[resultGrade]} · streak ${profile.daily.streak}`}
+            line={`${GRADE_EMOJI[resultGrade]} · play streak ${profile.daily.streak}`}
             text={dailyShareText({
               puzzle: resultPuzzle,
               category: savedChallenge ? challenge.category : "Archived",
@@ -299,6 +400,7 @@ export function DailyClient({
 
       <section>
         <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Recent calls</p>
+        <p className="mt-1 text-sm" data-testid="daily-streaks">Play streak {profile.daily.streak} · Correct streak {correctStreak}</p>
         <p className="mt-2 font-display text-2xl tracking-widest">
           {recent.length
             ? recent.map((row) => GRADE_EMOJI[row.grade]).join("")
@@ -323,9 +425,11 @@ export function DailyClient({
           ))}
         </div>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Earn one freeze after every seven completed challenges, up to two. A freeze automatically covers one missed day and is marked ❄️—not as a played result.
+          Earn one ❄️ every 7 plays (max 2). One ❄️ covers one missed UTC day; it never counts as played or correct.
         </p>
       </section>
+
+      <DailyArchive today={today} savedDates={savedDates} />
 
     </div>
   );

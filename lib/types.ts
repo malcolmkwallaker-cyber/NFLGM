@@ -391,6 +391,8 @@ export interface Profile {
   daily: {
     streak: number;
     bestStreak: number;
+    correctStreak?: number;
+    bestCorrectStreak?: number;
     lastPlayed: string | null;
     freezeTokens?: number;
     frozenDates?: string[];

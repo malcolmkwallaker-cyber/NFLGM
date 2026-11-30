@@ -26,7 +26,7 @@ export default function StatsPage() {
       <section className="rounded-2xl border border-white/10 bg-card p-4">
         <p className="text-xs uppercase tracking-[0.16em] text-primary">Daily</p>
         <p className="mt-2 font-display text-3xl tracking-widest">{profile.daily.results.slice(-20).map((row) => GRADE_EMOJI[row.grade]).join("") || "—"}</p>
-        <p className="mt-2 text-sm text-muted-foreground">{profile.daily.results.length} played · streak {profile.daily.streak} · best {profile.daily.bestStreak}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{profile.daily.results.length} retained results · play streak {profile.daily.streak} (best {profile.daily.bestStreak}) · correct streak {profile.daily.correctStreak ?? 0} (best {profile.daily.bestCorrectStreak ?? 0})</p>
       </section>
       {season && lines ? (
         <>
