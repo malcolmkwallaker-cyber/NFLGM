@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutImpactPreview, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, closeFreeAgencyImpactPreview, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, draftPickImpactPreview, draftScoutTier, franchiseTagImpactPreview, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutGrade, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffBudgetRemaining, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, usesStaffBudgetAndFit, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutImpactPreview, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, closeFreeAgencyImpactPreview, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, draftPickImpactPreview, draftScoutTier, franchiseTagImpactPreview, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, latestPracticeDecisionLine, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutGrade, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffBudgetRemaining, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, usesStaffBudgetAndFit, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { staffSchemeFit } from "@/lib/engine/ratings";
 import { hasFullAccess } from "@/lib/access";
@@ -264,7 +264,7 @@ export function Desk() {
       ) : null}
 
       {["cap", "trade", "draft", "camp", "regular"].includes(season.phase) ? (
-        <RosterNeedsStrip roster={roster.filter((player) => player.years > 0)} />
+        <RosterNeedsStrip roster={roster.filter((player) => player.years > 0 && (season.phase !== "camp" || !cutIds.includes(player.id)))} />
       ) : null}
 
       {error ? (
@@ -1490,6 +1490,15 @@ function Camp({
       </label>
     );
   };
+  const campActionLabel = remaining > 26
+    ? `Cut ${remaining - 26} more player${remaining - 26 === 1 ? "" : "s"} to open the season`
+    : remaining < 22
+      ? "Keep at least 22 players to open the season"
+      : !keptQb
+        ? "Keep a quarterback to open the season"
+        : season.capMode === "hard" && campCapSpace < -0.05
+          ? `Clear ${money(Math.abs(campCapSpace))} more room to open the season`
+          : "Open the season";
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between">
@@ -1560,7 +1569,7 @@ function Camp({
       </div>
       <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
         <DialogTrigger disabled={!campOk} data-testid="choice-camp" render={<Button className="mobile-next-action !h-12 !px-4" />}>
-          Open the season
+          {campActionLabel}
         </DialogTrigger>
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" data-testid="confirm-cuts-dialog">
           <DialogHeader>
@@ -1826,6 +1835,7 @@ function Recap({
   const eliminatedFinish = grade?.round === "missed" ? "You missed the playoffs" : grade?.round ? `Your run ended in the ${formatPlayoffRound(grade.round)}` : "Your season was complete";
   const drivers = seasonDrivers(season);
   const report = seasonReport(season);
+  const latestPractice = latestPracticeDecisionLine(season);
   return (
     <section className="space-y-4">
       <div className="reveal-panel rounded-2xl border bg-card p-5">
@@ -1887,8 +1897,9 @@ function Recap({
             </div>
           </details>
         ) : null}
-        <p className="mt-3 text-sm">Best call: {grade?.best}</p>
-        <p className="text-sm text-muted-foreground">The one that stuck: {grade?.worst}</p>
+        {latestPractice ? <p className="mt-3 text-sm"><strong>Latest practice call:</strong> {latestPractice}</p> : null}
+        <p className={latestPractice ? "text-sm" : "mt-3 text-sm"}>Best call: {grade?.best}</p>
+        <p className="text-sm text-muted-foreground">Lowest-rated call: {grade?.worst}</p>
         <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3">
           <p className="text-xs uppercase tracking-[0.16em] text-primary">Why the season ended this way</p>
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
