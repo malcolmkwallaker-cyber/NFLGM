@@ -164,4 +164,53 @@ export const DAILY_SOURCE_LEDGER: Record<string, DailySourceReview> = {
       { publisher: "San Francisco 49ers", url: "https://www.49ers.com/team/players-roster/brock-purdy/", supports: ["2022 PFWA All-Rookie recognition", "2023 Pro Bowl selection"] },
     ],
   },
+  "prescott-2016-pick135": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Dallas Cowboys", url: "https://www.dallascowboys.com/news/qb-dak-prescott-drafted-in-fourth-round-to-develop-behind-tony-romo-403256", supports: ["Prescott selected 135th", "development plan behind Tony Romo", "college starting and touchdown production"] },
+      { publisher: "Dallas Cowboys", url: "https://www.dallascowboys.com/news/more-honors-dak-prescott-named-nfl-offensive-rookie-of-the-year-427331", supports: ["13-3 rookie record", "rookie passing statistics", "Pro Bowl and Offensive Rookie of the Year"] },
+    ],
+  },
+  "sherman-2011-pick154": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Seattle Seahawks", url: "https://www.seahawks.com/news/thursday-round-up-richard-sherman-remembers-his-2011-draft-day-experience-122251", supports: ["Sherman selected 154th", "25th corner selected"] },
+      { publisher: "Seattle Seahawks", url: "https://50.seahawks.com/players/richard-sherman", supports: ["three straight first-team All-Pro selections", "consecutive Super Bowls and championship role"] },
+    ],
+  },
+  "diggs-2015-pick146": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Minnesota Vikings", url: "https://www.vikings.com/history/all-time-draft-classes", supports: ["Diggs selected 146th", "pick acquired after trade downs"] },
+      { publisher: "Minnesota Vikings", url: "https://www.vikings.com/news/early-look-vikings-at-saints-x5377", supports: ["61-yard Minneapolis Miracle touchdown", "29-24 divisional playoff win"] },
+    ],
+  },
+  "jkelce-2011-pick191": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Philadelphia Eagles", url: "https://www.philadelphiaeagles.com/news/ranking-the-best-draft-picks-on-current-eagles-roster", supports: ["Kelce selected 191st", "trade that acquired the pick", "size and athletic evaluation"] },
+      { publisher: "Philadelphia Eagles", url: "https://www.philadelphiaeagles.com/news/jason-kelce-announces-his-retirement", supports: ["13 seasons", "six All-Pro and seven Pro Bowl selections", "championship role"] },
+    ],
+  },
+  "sharpe-1990-pick192": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Denver Broncos", url: "https://www.denverbroncos.com/news/the-broncos-top-late-round-picks-at-each-position", supports: ["Sharpe selected 192nd", "four first-team All-Pro selections", "career receiving record and consecutive championships"] },
+      { publisher: "Denver Broncos", url: "https://www.denverbroncos.com/photos/draft-history-late-round-gems-15230786", supports: ["1990 seventh-round selection at pick 192"] },
+    ],
+  },
+  "davis-1995-pick196": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Denver Broncos", url: "https://www.denverbroncos.com/news/the-broncos-top-late-round-picks-at-each-position", supports: ["Davis selected 196th", "2,000-yard MVP season", "Super Bowl MVP and first championship"] },
+      { publisher: "Denver Broncos", url: "https://www.denverbroncos.com/photos/from-the-archive-the-denver-broncos-top-draft-steals-in-team-history", supports: ["injury concerns", "17th running back selected", "special-teams route to the roster"] },
+    ],
+  },
+  "nalen-1994-pick218": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Denver Broncos", url: "https://www.denverbroncos.com/news/talent-shines-through-with-hidden-gems-12608421", supports: ["Nalen selected 218th in round seven", "center for two championship teams", "Ring of Fame"] },
+      { publisher: "Denver Broncos", url: "https://www.denverbroncos.com/news/the-broncos-top-late-round-picks-at-each-position", supports: ["late-round center value and franchise role"] },
+    ],
+  },
 };

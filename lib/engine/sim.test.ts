@@ -31,7 +31,7 @@ describe("daily challenge", () => {
   });
 
   it("keeps the Daily bank labels honest", () => {
-    expect(DAILY_CHALLENGES.filter((challenge) => !challenge.fictional)).toHaveLength(54);
+    expect(DAILY_CHALLENGES.filter((challenge) => !challenge.fictional)).toHaveLength(61);
     expect(DAILY_CHALLENGES.filter((challenge) => challenge.fictional)).toHaveLength(68);
     expect(DAILY_CHALLENGES.filter((challenge) => challenge.fictional).every((challenge) => challenge.situation.includes("original fictional scenario"))).toBe(true);
   });

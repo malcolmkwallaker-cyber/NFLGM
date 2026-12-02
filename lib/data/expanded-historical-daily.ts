@@ -279,6 +279,97 @@ export const EXPANDED_HISTORICAL_DAILY_CHALLENGES: DailyChallenge[] = [
       { id: "future-pick", label: "Trade No. 262 for a future late pick", detail: "Preserve the asset rather than carry another passer.", grade: "red", score: 13, popularity: 0.12, why: "Deferring a final-round asset could not match the quarterback outcome on the board.", echo: "A perpetual deferrer" },
     ],
   },
+  {
+    id: "prescott-2016-pick135", category: "Draft", year: 2016, team: "DAL", teamName: "Dallas Cowboys",
+    title: "A developmental quarterback at No. 135",
+    situation: "Dallas reaches compensatory pick No. 135 with Tony Romo established as the starter. Mississippi State quarterback Dak Prescott brings three years of starting experience and 70 college passing touchdowns, but the immediate plan is development behind the veteran depth chart.",
+    question: "Do you add the quarterback in round four?", actualOptionId: "take-prescott",
+    whatHappened: "Dallas drafted Dak Prescott 135th overall. Injuries opened the starting job, and he led a 13–3 rookie season with 23 passing touchdowns and four interceptions before winning Offensive Rookie of the Year.",
+    options: [
+      { id: "take-prescott", label: "Draft Dak Prescott at No. 135", detail: "Add the experienced passer without changing the veteran plan today.", grade: "green", score: 98, popularity: 0.43, why: "A fourth-round development pick became an immediate Pro Bowl starter and the league's top offensive rookie.", echo: "A succession planner" },
+      { id: "take-and-sit", label: "Draft Prescott and promise a redshirt year", detail: "Protect the hierarchy while he learns the offense.", grade: "yellow", score: 75, popularity: 0.21, why: "The player still enters the building, but a rigid promise could obstruct the opportunity created by injuries.", echo: "A patient developer" },
+      { id: "veteran-backup", label: "Use the pick on another position", detail: "Trust the established quarterback room and fill a clearer need.", grade: "orange", score: 31, popularity: 0.24, why: "Current depth should not erase a modestly priced bet at the most valuable position.", echo: "A depth-chart drafter" },
+      { id: "trade-pick", label: "Trade No. 135 for a future fourth", detail: "Keep the asset and revisit quarterback next year.", grade: "red", score: 12, popularity: 0.12, why: "Deferring the same nominal pick would surrender the starter available now.", echo: "A perpetual deferrer" },
+    ],
+  },
+  {
+    id: "sherman-2011-pick154", category: "Draft", year: 2011, team: "SEA", teamName: "Seattle Seahawks",
+    title: "The 25th corner is still available",
+    situation: "Seattle reaches pick No. 154 in round five with Stanford corner Richard Sherman available. He converted from receiver in college and is the 25th corner selected, leaving length and competitiveness to weigh against limited experience at the position.",
+    question: "How do you value the converted corner?", actualOptionId: "take-sherman",
+    whatHappened: "Seattle drafted Richard Sherman 154th overall. He earned three straight first-team All-Pro selections from 2012–14 and helped the Seahawks reach consecutive Super Bowls, including the franchise's first championship.",
+    options: [
+      { id: "take-sherman", label: "Draft Richard Sherman at No. 154", detail: "Trust the length, ball skills and competitive profile.", grade: "green", score: 98, popularity: 0.4, why: "The fifth-round conversion became an All-Pro cornerstone of a championship defense.", echo: "A traits-and-fit scout" },
+      { id: "development-role", label: "Draft Sherman for a development role", detail: "Begin on special teams and expand the corner work in camp.", grade: "yellow", score: 77, popularity: 0.22, why: "The pick is still right, though a narrow plan could delay a player ready to prove the projection.", echo: "A staged developer" },
+      { id: "experienced-corner", label: "Take the more experienced corner", detail: "Prefer a longer college résumé at the position.", grade: "orange", score: 30, popularity: 0.25, why: "Experience alone would miss the receiver skills and length that translated into elite coverage play.", echo: "A résumé scout" },
+      { id: "future-fifth", label: "Trade for a future fifth", detail: "Preserve the pick rather than add another projection.", grade: "red", score: 13, popularity: 0.13, why: "Future flexibility could not match the defender available at the current pick.", echo: "An asset deferrer" },
+    ],
+  },
+  {
+    id: "diggs-2015-pick146", category: "Draft", year: 2015, team: "MIN", teamName: "Minnesota Vikings",
+    title: "Diggs is there after two trade-downs",
+    situation: "Minnesota has moved down twice and now owns pick No. 146. Maryland receiver Stefon Diggs offers quickness and return ability, but injuries limited his college availability and the roster has already spent resources trying to stabilize the position.",
+    question: "Do you use the fifth-round pick on Diggs?", actualOptionId: "take-diggs",
+    whatHappened: "Minnesota drafted Stefon Diggs 146th overall. He became a productive starting receiver and caught the 61-yard walk-off touchdown now known as the Minneapolis Miracle to win a divisional playoff game.",
+    options: [
+      { id: "take-diggs", label: "Draft Stefon Diggs at No. 146", detail: "Accept the availability risk for separation and return value.", grade: "green", score: 96, popularity: 0.39, why: "The fifth-round pick became a starter and delivered one of the franchise's defining playoff plays.", echo: "An upside receiver scout" },
+      { id: "return-plan", label: "Draft Diggs as a returner first", detail: "Give him a game-day role while his receiving workload grows.", grade: "yellow", score: 76, popularity: 0.23, why: "The player remains the right selection, though the receiving ceiling deserved an open path.", echo: "A role-first coach" },
+      { id: "healthy-receiver", label: "Take the healthier receiver", detail: "Trade explosiveness for a longer college availability record.", grade: "orange", score: 33, popularity: 0.25, why: "Avoiding medical uncertainty would also surrender the separation talent that translated.", echo: "An availability-first room" },
+      { id: "veteran-depth", label: "Trade the pick for veteran depth", detail: "Use a known reserve instead of another receiver projection.", grade: "red", score: 14, popularity: 0.13, why: "A veteran reserve could not approach the starting and playoff value found at No. 146.", echo: "A short-window buyer" },
+    ],
+  },
+  {
+    id: "jkelce-2011-pick191", category: "Draft", year: 2011, team: "PHI", teamName: "Philadelphia Eagles",
+    title: "An undersized center at No. 191",
+    situation: "Philadelphia owns pick No. 191 after an earlier trade down. Cincinnati center Jason Kelce weighs 280 pounds and lacks conventional bulk, but his agility testing, intelligence and movement skills stand out late in round six.",
+    question: "Do you bet on movement over size?", actualOptionId: "take-kelce",
+    whatHappened: "Philadelphia drafted Jason Kelce 191st overall. He started for 13 seasons, earned six first-team All-Pro selections and seven Pro Bowls, and anchored the offensive line for the franchise's first Super Bowl title.",
+    options: [
+      { id: "take-kelce", label: "Draft Jason Kelce at No. 191", detail: "Build the blocking plan around his movement and processing.", grade: "green", score: 99, popularity: 0.41, why: "The sixth-round pick became a six-time All-Pro and championship center.", echo: "A scheme-fit evaluator" },
+      { id: "guard-cross-train", label: "Draft Kelce and cross-train at guard", detail: "Create another roster path while he adds strength.", grade: "yellow", score: 73, popularity: 0.22, why: "The selection remains valuable, but splitting development could blur the traits that made him exceptional at center.", echo: "A versatility coach" },
+      { id: "bigger-center", label: "Take the heavier center", detail: "Prefer conventional anchor size over rare movement.", grade: "orange", score: 29, popularity: 0.25, why: "A size threshold would have missed the athletic profile that reshaped Philadelphia's run game.", echo: "A prototype room" },
+      { id: "veteran-center", label: "Trade for a veteran center", detail: "Buy a known floor rather than develop a late pick.", grade: "red", score: 12, popularity: 0.12, why: "Short-term certainty could not match 13 seasons of elite play from a rookie contract.", echo: "A veteran buyer" },
+    ],
+  },
+  {
+    id: "sharpe-1990-pick192", category: "Draft", year: 1990, team: "DEN", teamName: "Denver Broncos",
+    title: "A college receiver at tight end",
+    situation: "Denver reaches pick No. 192 in round seven with Savannah State receiver Shannon Sharpe available. His speed and receiving production are clear, but his size creates an NFL projection between wide receiver and tight end.",
+    question: "Do you make the position conversion?", actualOptionId: "take-sharpe",
+    whatHappened: "Denver drafted Shannon Sharpe 192nd overall and developed him at tight end. He became a four-time first-team All-Pro, retired as the position's career receiving leader and helped Denver win consecutive Super Bowls.",
+    options: [
+      { id: "take-sharpe", label: "Draft Shannon Sharpe and move him to tight end", detail: "Use the receiving traits in a new positional role.", grade: "green", score: 99, popularity: 0.39, why: "The seventh-round projection became an All-Pro, record-setting tight end and two-time champion.", echo: "A role-creation scout" },
+      { id: "receiver-first", label: "Draft Sharpe as a receiver first", detail: "Let camp determine whether the conversion is necessary.", grade: "yellow", score: 72, popularity: 0.23, why: "The player enters the building, but delaying the role fit could slow the mismatch Denver ultimately created.", echo: "A flexible developer" },
+      { id: "traditional-tight-end", label: "Take the traditional tight end", detail: "Choose proven inline size and blocking experience.", grade: "orange", score: 28, popularity: 0.25, why: "A conventional profile would miss the receiving advantage that changed the position.", echo: "A prototype scout" },
+      { id: "special-teams", label: "Use the pick on special teams depth", detail: "Prioritize a clearer final-roster role.", grade: "red", score: 11, popularity: 0.13, why: "A narrow rookie role could not match the Hall of Fame-level upside available.", echo: "A roster-floor GM" },
+    ],
+  },
+  {
+    id: "davis-1995-pick196", category: "Draft", year: 1995, team: "DEN", teamName: "Denver Broncos",
+    title: "The 17th running back on the board",
+    situation: "Denver reaches pick No. 196 in round six with Georgia running back Terrell Davis available. College injuries have pushed him behind 16 other backs, and his clearest immediate route to the roster may begin on special teams.",
+    question: "Do you take the injured college back?", actualOptionId: "take-davis",
+    whatHappened: "Denver drafted Terrell Davis 196th overall. He topped 1,000 rushing yards as a rookie, won Super Bowl XXXII MVP, earned 1998 league MVP after a 2,000-yard season and helped win two championships.",
+    options: [
+      { id: "take-davis", label: "Draft Terrell Davis at No. 196", detail: "Let special teams create the first opportunity, then evaluate the backfield role.", grade: "green", score: 99, popularity: 0.4, why: "The sixth-round pick became a league MVP, Super Bowl MVP and two-time champion.", echo: "An opportunity scout" },
+      { id: "medical-plan", label: "Draft Davis with a managed workload", detail: "Protect the medical risk while he earns offensive touches.", grade: "yellow", score: 76, popularity: 0.22, why: "The player remains the right bet, though an inflexible cap could delay a rookie ready to contribute.", echo: "A medical-plan GM" },
+      { id: "healthy-back", label: "Take the healthier running back", detail: "Prefer college availability over the higher projection.", grade: "orange", score: 30, popularity: 0.25, why: "Reducing medical risk would also surrender the rare outcome Denver found late.", echo: "An availability model" },
+      { id: "defensive-depth", label: "Use the pick on defensive depth", detail: "Address a clearer roster vacancy and sign a back later.", grade: "red", score: 12, popularity: 0.13, why: "A generic depth role could not approach the championship value on the board.", echo: "A need-only drafter" },
+    ],
+  },
+  {
+    id: "nalen-1994-pick218", category: "Draft", year: 1994, team: "DEN", teamName: "Denver Broncos",
+    title: "A seventh-round center for a new run scheme",
+    situation: "Denver reaches pick No. 218 late in round seven with Boston College center Tom Nalen available. He lacks premium size and the roster can fill the position with a veteran, but his movement skills fit the zone-running concepts the staff wants to build.",
+    question: "Do you use the late pick on scheme fit?", actualOptionId: "take-nalen",
+    whatHappened: "Denver drafted Tom Nalen 218th overall. He became the starting center for both of the franchise's back-to-back Super Bowl championships and later entered the Broncos Ring of Fame.",
+    options: [
+      { id: "take-nalen", label: "Draft Tom Nalen at No. 218", detail: "Trust the movement fit and develop him at center.", grade: "green", score: 96, popularity: 0.37, why: "The seventh-round fit became the center of two championship offensive lines.", echo: "A scheme-fit scout" },
+      { id: "interior-cross-train", label: "Draft Nalen for all three interior spots", detail: "Use versatility to secure the roster place first.", grade: "yellow", score: 73, popularity: 0.23, why: "The player remains in the program, though broad cross-training can slow mastery at his best position.", echo: "A versatility coach" },
+      { id: "bigger-center", label: "Take the bigger center", detail: "Prioritize anchor size over movement in the run scheme.", grade: "orange", score: 31, popularity: 0.26, why: "A size threshold would miss the exact movement profile the offense needed.", echo: "A prototype evaluator" },
+      { id: "veteran-only", label: "Keep the veteran plan", detail: "Use the final pick on a clearer special-teams role.", grade: "red", score: 13, popularity: 0.14, why: "Short-term certainty could not match the long-term championship starter available.", echo: "A continuity buyer" },
+    ],
+  },
 ];
 
 // This is the released calendar sequence, not a derived catalog length/order.
@@ -310,4 +401,14 @@ export const FUTURE_HISTORICAL_DAILY_IDS = [
   "kittle-2017-pick146",
   "brown-2010-pick195",
   "purdy-2022-pick262",
+] as const;
+
+export const NEXT_HISTORICAL_DAILY_IDS = [
+  "prescott-2016-pick135",
+  "sherman-2011-pick154",
+  "diggs-2015-pick146",
+  "jkelce-2011-pick191",
+  "sharpe-1990-pick192",
+  "davis-1995-pick196",
+  "nalen-1994-pick218",
 ] as const;
