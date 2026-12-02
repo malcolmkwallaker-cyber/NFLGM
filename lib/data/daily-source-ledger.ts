@@ -213,4 +213,53 @@ export const DAILY_SOURCE_LEDGER: Record<string, DailySourceReview> = {
       { publisher: "Denver Broncos", url: "https://www.denverbroncos.com/news/the-broncos-top-late-round-picks-at-each-position", supports: ["late-round center value and franchise role"] },
     ],
   },
+  "colston-2006-pick252": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "New Orleans Saints", url: "https://www.neworleanssaints.com/draft/2006/", supports: ["Colston selected 252nd", "Saints had selected another receiver in round six"] },
+      { publisher: "New Orleans Saints", url: "https://www.neworleanssaints.com/team/history/legends/marques-colston", supports: ["college shoulder injury", "six 1,000-yard seasons", "franchise receiving records and championship"] },
+    ],
+  },
+  "zthomas-1996-pick154": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Miami Dolphins", url: "https://www.miamidolphins.com/news/zach-thomas-hall-of-fame", supports: ["Thomas selected 154th", "Defensive Rookie of the Year", "Pro Bowls, All-Pro selections and Hall of Fame"] },
+      { publisher: "Miami Dolphins", url: "https://www.miamidolphins.com/hall-of-fame/zach-thomas/", supports: ["fifth-round development and Hall of Fame recognition"] },
+    ],
+  },
+  "mathis-2003-pick138": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Indianapolis Colts", url: "https://www.colts.com/news/declassified-robert-mathis-todd-vasvari-bill-polian-nfl-draft-scouting", supports: ["third-round scouting grade", "future-fourth trade for pick 138", "size and motor evaluation"] },
+      { publisher: "Indianapolis Colts", url: "https://www.colts.com/news/robert-mathis-ring-of-honor-lucas-oil-stadium-green-bay-packers", supports: ["123 franchise-record sacks", "sack-forced fumble record", "Super Bowl championship"] },
+    ],
+  },
+  "edelman-2009-pick232": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "New England Patriots", url: "https://www.patriots.com/news/patriots-draft-board-112311", supports: ["Edelman selected 232nd", "Kent State background and receiver designation"] },
+      { publisher: "New England Patriots", url: "https://www.patriots.com/news/patriots-wr-julian-edelman-announced-his-retirement", supports: ["quarterback-to-receiver conversion", "three championships", "Super Bowl MVP and franchise receiving rank"] },
+    ],
+  },
+  "driver-1999-pick213": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Green Bay Packers", url: "https://www.packers.com/history/hof/donald-driver", supports: ["Driver selected 213th", "agent's expected undrafted market", "career reception and yardage records", "championship"] },
+      { publisher: "Green Bay Packers", url: "https://www.packers.com/news/donald-driver-chosen-for-induction-into-black-college-football-hall-of-fame", supports: ["seventh-round selection", "Alcorn State background", "franchise records and Pro Bowls"] },
+    ],
+  },
+  "jallen-2004-pick126": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Kansas City Chiefs", url: "https://www.chiefs.com/news/a-look-back-at-every-fourth-round-draft-pick-in-chiefs-history", supports: ["Allen selected 126th", "four-year Chiefs pressure production"] },
+      { publisher: "Kansas City Chiefs", url: "https://www.chiefs.com/news/former-chiefs-defensive-end-jared-allen-inducted-into-pro-football-hall-of-fame", supports: ["43 Chiefs sacks", "2007 league sack lead", "All-Pro, Pro Bowl and Hall of Fame recognition"] },
+    ],
+  },
+  "atkins-2010-pick120": {
+    reviewedAt: "2026-11-30",
+    sources: [
+      { publisher: "Cincinnati Bengals", url: "https://www.bengals.com/history/draft/2010", supports: ["Atkins selected 120th in round four"] },
+      { publisher: "Cincinnati Bengals", url: "https://www.bengals.com/team/ring-of-honor/geno-atkins", supports: ["size and disruption profile", "eight Pro Bowls", "two All-Pro selections", "75.5 sacks leading 2010s defensive tackles"] },
+    ],
+  },
 };
