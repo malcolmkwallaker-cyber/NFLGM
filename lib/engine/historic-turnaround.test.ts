@@ -279,7 +279,8 @@ describe("historic turnaround challenge contract", () => {
     expect(season.activeDecision?.id).toBe("deadline");
     expect(season.activeDecision?.body).toMatch(/good value|fair value|poor value/i);
     expect(season.activeDecision?.options.every((option) => typeof option.owner === "number")).toBe(true);
-    expect(season.activeDecision?.options.find((option) => option.id === "keep")?.detail).toContain("cap relief");
+    expect(season.activeDecision?.options.find((option) => option.id === "keep")?.detail)
+      .toContain("pass on the draft asset and cap relief");
     const tradeOption = season.activeDecision?.options.find((option) => option.id === "deal");
     expect(tradeOption?.detail).toMatch(/because the .* brief/);
     expect(tradeOption?.detail).toMatch(/Asset value: (Good|Fair|Poor) value for you/);

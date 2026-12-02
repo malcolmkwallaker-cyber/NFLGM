@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { advanceCareer, createCareer, recordCompletedSeason, retireCareer, takeJob, withJobOffers } from "@/lib/engine/career";
-import { advancedLines, applyAction, applyChampionshipMeterBonus, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capCutDeadMoney, capSpace, createSeason, draftCapImpact, draftFinishOverage, ensureMinimumRoster, meterImpactPreview, nextCareerCap, ownerGameChange, payroll, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, playerTradeValue, recapDecisionLines, rolloverSeason, rosterDepthWarnings, rosterForDisplay, scoutGrade, scoutingRevealLabel, seasonDrivers, simulateUntil, staffImpactPreview, suggestedCuts, suggestAction, tradeFairness, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, visiblePlayerOverall, yourRoster } from "@/lib/engine/season";
+import { advancedLines, applyAction, applyChampionshipMeterBonus, campCapSpaceAfterCuts, campCutDeadMoney, campCutProtections, campSuggestionPlan, capCutDeadMoney, capSpace, createSeason, draftCapImpact, draftFinishOverage, ensureMinimumRoster, latestPracticeDecisionLine, meterImpactPreview, nextCareerCap, ownerGameChange, payroll, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, playerTradeValue, recapDecisionLines, rolloverSeason, rosterDepthWarnings, rosterForDisplay, scoutGrade, scoutingRevealLabel, seasonDrivers, simulateUntil, staffImpactPreview, suggestedCuts, suggestAction, tradeFairness, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, visiblePlayerOverall, yourRoster } from "@/lib/engine/season";
 import type { Phase, Player, Pos, SeasonState, TradeOffer } from "@/lib/types";
 import { freshProfile, migrateProfile } from "@/lib/storage";
 import { FREE_TESTING_MODE, hasFullAccess } from "@/lib/access";
@@ -357,8 +357,13 @@ describe("audit regressions", () => {
     const state = createSeason({ teamId: "KC", gmName: "Driver Audit", seed: 224 });
     state.teams.KC.roster = state.teams.KC.roster.filter((player) => player.pos !== "QB");
     state.teams.KC.roster.push({ id: "audit-qb", name: "Camp QB", pos: "QB", ovr: 62, age: 25, cap: 1, years: 1, potential: 64, real: false });
-    state.results = Array.from({ length: 17 }, (_, index) => ({ week: index + 1, home: "KC", away: "BUF", homeScore: index < 5 ? 21 : 10, awayScore: 24, played: true, round: "regular" as const }));
+    state.teams.KC.wins = 8;
+    state.teams.KC.losses = 9;
+    state.teams.KC.pf = 371;
+    state.teams.KC.pa = 314;
+    state.results = Array.from({ length: 17 }, (_, index) => ({ week: index + 1, home: "KC", away: "BUF", homeScore: index < 8 ? 27 : 10, awayScore: 24, played: true, round: "regular" as const }));
     const drivers = seasonDrivers(state);
+    expect(drivers[0]).toContain("across an 8-9 record");
     expect(drivers.some((line) => line.includes("top remaining QB at 62"))).toBe(true);
     expect(drivers.some((line) => line.includes("Cap use:"))).toBe(true);
   });
@@ -584,6 +589,18 @@ describe("audit regressions", () => {
     });
   });
 
+  it("identifies the actual latest practice call separately from the lowest-rated call", () => {
+    const state = createSeason({ teamId: "SEA", gmName: "Practice Recap Audit", seed: 11051, mode: "career" });
+    state.decisions = [
+      { week: 3, title: "Who gets the last full-speed period?", choice: "Secondary", log: "The secondary got the last full-speed period.", swing: -1 },
+      { week: 11, title: "Who gets the last full-speed period?", choice: "Secondary", log: "The secondary got the last full-speed period.", swing: -1 },
+      { week: 15, title: "Who gets the last full-speed period?", choice: "Offensive line", log: "The offensive line got the last full-speed period.", swing: 1 },
+    ];
+
+    expect(latestPracticeDecisionLine(state)).toBe("Week 15: The offensive line received that week's final full-speed period.");
+    expect(recapDecisionLines(state).worst).toBe("The secondary got the last full-speed period.");
+  });
+
   it("allows only one restructure per player per season", () => {
     const state = createSeason({ teamId: "KC", gmName: "Contract Audit", seed: 22 });
     state.phase = "cap";
@@ -718,6 +735,35 @@ describe("audit regressions", () => {
     expect(tradeOutgoingLabel(state, offer)).toBe("EDGE Felix Brooks · 74 OVR · $2.8M");
   });
 
+  it("moves the exact incoming player by id when two rosters contain the same display name", () => {
+    const state = createSeason({ teamId: "SEA", gmName: "Incoming Identity Audit", seed: 1106, mode: "career" });
+    state.phase = "trade";
+    state.capMode = "payroll";
+    const sent = yourRoster(state).find((player) => player.pos !== "K")!;
+    const existing = { ...yourRoster(state).find((player) => player.id !== sent.id)!, id: "sea-grant-whitaker", name: "Grant Whitaker", pos: "EDGE" as const };
+    const incoming = { ...state.teams.CLE.roster[0], id: "cle-grant-whitaker", name: "Grant Whitaker", pos: "EDGE" as const, cap: 10.6 };
+    state.teams.SEA.roster.push(existing);
+    state.teams.CLE.roster.push(incoming);
+    const offer: TradeOffer = {
+      id: "duplicate-incoming-offer",
+      fromTeamId: "CLE",
+      wantId: sent.id,
+      wantName: sent.name,
+      incoming: { ...incoming },
+      pickRound: null,
+      pickYear: null,
+      blurb: "Duplicate incoming-name fixture.",
+      fair: "fair",
+    };
+    state.tradeOffers = [offer];
+
+    const accepted = applyAction(state, { type: "trade", offerId: offer.id, accept: true });
+    expect(yourRoster(accepted).filter((player) => player.name === "Grant Whitaker").map((player) => player.id).sort())
+      .toEqual([existing.id, incoming.id].sort());
+    expect(accepted.teams.CLE.roster.some((player) => player.id === incoming.id)).toBe(false);
+    expect(yourRoster(accepted).some((player) => player.id === sent.id)).toBe(false);
+  });
+
   it("labels unsigned market players and separates scout, actual, and current ratings", () => {
     const state = createSeason({ teamId: "SEA", gmName: "Label Audit", seed: 11051, mode: "career" });
     const drafted = {
@@ -752,6 +798,7 @@ describe("audit regressions", () => {
     const analytics = next.headlines.find((headline) => headline.outlet === "analytics")?.text ?? "";
 
     expect(next.meters).toEqual({ owner: 73, fans: 90, locker: 90 });
+    expect(analytics).toContain(`Modeled league limit moved from $${state.capLimit.toFixed(1)}M to $${next.capLimit.toFixed(1)}M for the new season`);
     expect(analytics).toContain("owner confidence moved from 76 to 73 (70% prior, 30% baseline 66)");
     expect(analytics).toContain("fans 98 → 90 (80% prior, 20% baseline 58)");
     expect(analytics).toContain("locker 95 → 90 (85% prior, 15% baseline 64)");
@@ -996,6 +1043,7 @@ describe("audit regressions", () => {
     state = applyAction(state, { type: "next-wave" });
     const player = state.faBoard[0];
     if (!player) throw new Error("Outside free-agent fixture missing");
+    player.age = 34;
     const before = capSpace(state);
     const ask = player.cap;
     const years = offerYears(player);
@@ -1005,6 +1053,10 @@ describe("audit regressions", () => {
     const signed = yourRoster(state).find((candidate) => candidate.id === player.id);
     expect(signed?.cap).toBe(ask);
     expect(signed?.years).toBe(years);
+    expect(years).toBe(1);
+    expect(state.headlines.find((headline) => headline.outlet === "beat")?.text).toContain("1 year on the sheet");
+    expect(state.headlines.find((headline) => headline.outlet === "beat")?.text).not.toContain("1 years");
+    expect(state.decisions.at(-1)?.log).toContain("over 1 year;");
     expect(capSpace(state)).toBeCloseTo(before - ask, 5);
     expect(state.faNegotiation).toBeNull();
     expect(state.faBoard.some((candidate) => candidate.id === player.id)).toBe(false);

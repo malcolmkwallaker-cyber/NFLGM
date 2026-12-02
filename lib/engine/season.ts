@@ -9,7 +9,7 @@ import { recordUserPlayerStats } from "@/lib/engine/player-stats";
 import { effectiveOvr, rotationSlots, teamRatings } from "@/lib/engine/ratings";
 import { buildSchedule } from "@/lib/engine/schedule";
 import { clamp, hashSeed, makeRng, shuffle } from "@/lib/engine/rng";
-import { formatContractYears, formatMoney, formatPlayoffRound } from "@/lib/format";
+import { articleFor, formatContractYears, formatMoney, formatPlayoffRound } from "@/lib/format";
 import { gmSubject, normalizeGmName } from "@/lib/gm-name";
 import type {
   Action,
@@ -1284,10 +1284,10 @@ function completeFreeAgentSigning(
   ].join("; ");
   const before = { ...state.meters };
   bump(state, ownerChange, fanChange, lockerChange);
-  pushDecision(state, "Free agency", `Signed ${deal.name}`, `Signed ${deal.name} for ${formatMoney(annual)} per year over ${years} years; ${negotiationResult}. Reactions: ${reactionReasons}. ${meterChanges(before, state.meters)}`, deal.ovr >= 85 ? 3 : 1);
+  pushDecision(state, "Free agency", `Signed ${deal.name}`, `Signed ${deal.name} for ${formatMoney(annual)} per year over ${years} ${years === 1 ? "year" : "years"}; ${negotiationResult}. Reactions: ${reactionReasons}. ${meterChanges(before, state.meters)}`, deal.ovr >= 85 ? 3 : 1);
   if (over) queueRipple(state, 3, payrollRipple());
   state.headlines = makeHeadlines(state, "positive", {
-    beat: `${deal.name} is yours. ${formatMoney(annual)} a year, ${years} years on the sheet.`,
+    beat: `${deal.name} is yours. ${formatMoney(annual)} a year, ${years} ${years === 1 ? "year" : "years"} on the sheet.`,
     national: deal.ovr >= 88 ? `${gmSubject(state.gmName)} just bought a headline.` : `${deal.name} is a fit, not a parade.`,
     analytics: `${negotiationResult[0]?.toUpperCase()}${negotiationResult.slice(1)}. Space after the deal: ${formatMoney(capSpace(state))}. ${over ? "The owner will read this number." : "The cap still closes."} Reactions: ${reactionReasons}. ${meterChanges(before, state.meters)}`,
   });
@@ -2513,7 +2513,7 @@ function weeklyTradeoffs(decision: Decision): Decision {
     "injury:sit": { detail: "Protect the player and sit him for several weeks. Fans lose a star and teammates see you prioritize health." },
     "owner-check:push": { locker: -1, detail: "Promise to chase wins. The room feels the extra pressure." },
     "owner-check:standard": { owner: -1, detail: "Protect the locker room. The owner wanted a more immediate commitment." },
-    "deadline:keep": { owner: -1, detail: "Keep the player to win now, but give up the draft asset and cap relief." },
+    "deadline:keep": { owner: -1, detail: "Keep the player to win now, but pass on the draft asset and cap relief." },
     "extension:pay": { ...(decision.options.find((option) => option.id === "pay")?.owner !== -3 ? { owner: -1 } : {}),
       detail: `${decision.options.find((option) => option.id === "pay")?.detail.split(" Owner ")[0] ?? ""} The owner takes on a longer commitment.` },
     "rest:play": { locker: -1, detail: "Play for a better seed, but the veterans lose their break." },
@@ -3627,6 +3627,15 @@ export function recapDecisionLines(state: SeasonState): { best: string; worst: s
   };
 }
 
+export function latestPracticeDecisionLine(state: SeasonState): string | null {
+  const decision = state.decisions
+    .filter((entry) => entry.title === "Who gets the last full-speed period?" || entry.log.includes("full-speed period"))
+    .at(-1);
+  if (!decision) return null;
+  const log = decision.log.replace("got the last full-speed period", "received that week's final full-speed period");
+  return `Week ${decision.week}: ${log}`;
+}
+
 function postseasonGradeBonus(round: PlayoffRound, historical: boolean): number {
   return historical
     ? { missed: 0, wildcard: 3, divisional: 5, conference: 8, superbowl: 12, champion: 18 }[round]
@@ -3868,6 +3877,7 @@ export function nextCareerCap(current: number, committedFloor = 0): number {
 
 export function rolloverSeason(state: SeasonState): SeasonState {
   const next = clone(state);
+  const priorCapLimit = next.capLimit;
   persistActiveCapLiabilities(next);
   const currentDeadCleared = state.deadMoney;
   const pushedDeadBecomingCurrent = state.futureDead;
@@ -3986,7 +3996,7 @@ export function rolloverSeason(state: SeasonState): SeasonState {
   next.headlines = makeHeadlines(next, "neutral", {
     beat: `Year ${next.year}. The owner already has a version of this meeting on the calendar.`,
     national: `${gmSubject(next.gmName)} is back. The roster is a year older and the cap moved.`,
-    analytics: `Cap ${formatMoney(next.capLimit)}. Prior dead cleared ${formatMoney(currentDeadCleared)}; pushed money now charged ${formatMoney(next.deadMoney)}. ${meterReset}${modeledRetirements.length ? ` Modeled retirements: ${modeledRetirements.join(", ")}.` : ""}`,
+    analytics: `Modeled league limit moved from ${formatMoney(priorCapLimit)} to ${formatMoney(next.capLimit)} for the new season. Prior dead cleared ${formatMoney(currentDeadCleared)}; pushed money now charged ${formatMoney(next.deadMoney)}. ${meterReset}${modeledRetirements.length ? ` Modeled retirements: ${modeledRetirements.join(", ")}.` : ""}`,
   });
   return next;
 }
@@ -4035,7 +4045,7 @@ export function seasonDrivers(state: SeasonState): string[] {
   const space = capSpace(state);
   const drivers: string[] = [];
 
-  drivers.push(`Point differential: ${pointDifferential > 0 ? "+" : ""}${pointDifferential} across a ${record.wins}-${record.losses} record.`);
+  drivers.push(`Point differential: ${pointDifferential > 0 ? "+" : ""}${pointDifferential} across ${articleFor(String(record.wins))} ${record.wins}-${record.losses} record.`);
   const recordGrade = (record.wins - record.losses) * (state.mode === "historical" ? 1.25 : 1.55);
   const playoffGrade = postseasonGradeBonus(exitRound(state), state.mode === "historical");
   drivers.push(`Grade rubric: the regular-season record contributes ${recordGrade >= 0 ? "+" : ""}${recordGrade.toFixed(1)} and the playoff finish contributes +${playoffGrade}, before owner, locker-room, and cap adjustments.`);
