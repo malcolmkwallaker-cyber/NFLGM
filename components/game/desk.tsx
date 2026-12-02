@@ -402,7 +402,7 @@ function CoachPlanControls({ season }: { season: SeasonState }) {
   const preview = coachPlanPreview(season);
   const receipt = coachPlanReceipt(season);
   const canRun = preview.games > 0 || preview.choices > 0;
-  const destination = preview.stopReason === "playoffs" ? "the playoffs" : preview.stopLabel;
+  const destination = preview.stopReason === "playoffs" ? "the playoffs" : preview.stopLabel.replace(/[.!?]$/, "");
   return (
     <section className="rounded-xl border border-white/10 bg-card p-4" aria-label="Coach plan fast-forward">
       <p className="text-xs uppercase tracking-[0.16em] text-primary">Fast-forward</p>
@@ -412,7 +412,7 @@ function CoachPlanControls({ season }: { season: SeasonState }) {
       </p>
       {receipt ? (
         <p role="status" data-testid="coach-plan-receipt" className="mt-3 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm">
-          Coach-plan receipt: {receipt.choices} routine choice{receipt.choices === 1 ? "" : "s"} and {receipt.games} game{receipt.games === 1 ? "" : "s"} from Week {receipt.startWeek} through Week {receipt.endWeek}; stopped before {receipt.stopLabel}.
+          Coach-plan receipt: {receipt.choices} routine choice{receipt.choices === 1 ? "" : "s"} and {receipt.games} game{receipt.games === 1 ? "" : "s"} from Week {receipt.startWeek} through Week {receipt.endWeek}; stopped before {receipt.stopLabel.replace(/[.!?]$/, "")}.
         </p>
       ) : null}
       <p className="mt-3 text-sm" data-testid="coach-plan-preview">
@@ -792,6 +792,9 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
     ? season.faBoard.filter((player) => player.pos === "QB" && player.origin === season.teamId)
     : [];
   const marketStatus = freeAgencyMarketStatus(season);
+  const closingDepthWarnings = season.faWave === 3
+    ? rosterDepthWarnings(yourRoster(season).filter((player) => player.years > 0))
+    : [];
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between">
@@ -1023,6 +1026,12 @@ function FreeAgency({ season, space }: { season: SeasonState; space: number }) {
           {season.faNegotiation.status === "counter"
             ? "Answer the counteroffer or walk away before advancing the market."
             : "Finish or close the open negotiation before advancing the market."}
+        </p>
+      ) : null}
+      {closingDepthWarnings.length > 0 ? (
+        <p role="status" className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-sm text-amber-100">
+          Below recommended camp depth: {closingDepthWarnings.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ")}.
+          You can close free agency, but the draft may leave some positions short.
         </p>
       ) : null}
       <Button variant="outline" className="mobile-next-action !h-11" disabled={Boolean(season.faNegotiation)} data-testid="choice-next-wave" onClick={() => dispatch({ type: "next-wave" })}>
@@ -1370,7 +1379,7 @@ function Draft({ season }: { season: SeasonState }) {
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" data-testid="draft-staff-finish-dialog">
           <DialogHeader>
             <DialogTitle>Hand the board to staff?</DialogTitle>
-            <DialogDescription>Staff will make every remaining featured pick, then fill later rounds. It prioritizes roster need, never reveals hidden ratings, and passes rather than adding a rookie contract that fails the same hard-cap projection.</DialogDescription>
+            <DialogDescription>Staff will make every remaining featured pick, then auto-pick rounds 4–7. Roster needs boost a prospect’s priority, but staff can still pick a higher-graded prospect at another position. Staff never reveals hidden ratings and passes if no rookie contract fits the hard cap.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />}>Keep control</DialogClose>
@@ -1656,7 +1665,7 @@ function Regular({
       {lateSeasonStakes(season) ? (
         <div className="rounded-xl border border-primary/30 bg-card p-3 text-sm" data-testid="playoff-readiness">
           <p className="font-semibold">Playoff readiness {signed(playoffReadiness(season))}</p>
-          <p className="text-muted-foreground">Choices from Week 12 have larger approval swings and can build or cost preparation. Readiness adjusts your offense and defense in playoff games, not your seed or qualification. Approval gains slow above 85.</p>
+          <p className="text-muted-foreground">Late-season choices have larger approval swings and can build or cost preparation. Readiness adjusts your offense and defense in playoff games, not your seed or qualification. Approval gains slow above 85.</p>
         </div>
       ) : null}
       {decision ? (

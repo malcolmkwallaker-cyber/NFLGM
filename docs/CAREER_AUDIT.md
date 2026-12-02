@@ -1,5 +1,23 @@
 # NFLGM career-mode audit
 
+## 2026-12-02 Seattle Career report
+
+Source: [Dec. 2 QA report](https://docs.google.com/document/d/1nxx6ycGeSBZwZX0NDHKihB5Irkbcx9hggfNIG-KPszA/edit), Drive ID `1nxx6ycGeSBZwZX0NDHKihB5Irkbcx9hggfNIG-KPszA`. The 9:19 a.m. CT run used older build `db660ce`. Local review used main `62fa8a6` after PR #44.
+
+| Report | Disposition |
+| --- | --- |
+| Camp row dead money, unclear disabled action, cap rollover, singular signing and recap practice wording | Already covered by PR #44. The top cap line describes the current ledger while the camp panel shows the projection for unconfirmed cuts. Camp confirmation and reload behavior remain intact. |
+| Closing free agency with positions short | Confirmed the exit lacked a consolidated advisory. The final wave now shows the same recommended depth targets as camp before the player closes the market. Existing choices and eligibility are preserved. |
+| Staff drafted away from thin positions | The existing draft adds a modest ranking bonus for needs, then takes the highest affordable result. Later picks were already automatic. Clarified both behaviors in the handoff dialog. The exact 2060 board was unavailable and priority weights are unchanged. |
+| Best-call quote and roster count | Recap selects its highest-scored log from the entire season, including the offseason owner meeting. This quote cannot be attributed to the Week 9 call from the report alone. The displayed roster count reads the live roster, and street signings are unavailable at 26. Exact receipt and roster identities need the historical save or a fresh reproduction. |
+| Punctuation, stale readiness wording and Prime Cut injury reaction | Removed the extra stop-label punctuation, split the reported score headline into two sentences, and clarified late-season readiness. Fixed Prime Cut's play/rest branch, which checked for a tag the real play choice never emits. |
+| Owner-meter ceiling | The Owner meter already explains why confidence stops at 96. This remains a discoverability lead for the action cards. |
+| Homepage flash and privacy-link misclick | The static intro is replaced on hydration, so the visual change is plausible from the route code. The reported misclick and its cause were not reproduced. Keep an isolated throttled-navigation repro before changing the home layout. |
+| Footer build string and changelog freshness | Footer now links the same configured build SHA as the changelog. A dated changelog entry per release is a separate editorial workflow. |
+| Recurring minimum-dead-money suggestions | The fixture's manual set may be feasible while violating protections applied to suggestions. A budget/optimizer change needs the exact protected roster and cap state. Keep open. |
+| Post-deadline unused cap and manual over-cap draft | The market-closed trade warning and deliberate manual draft confirmation remain. Excess unused room alone does not show an accounting defect. The report did not retest a pick that exceeds room. |
+| Trade reactions, kicker, retirement/rollover, freeze count and balance ideas | Keep the report's verified successes. Rookie cost and trade valuation ideas are separate design work. No new Daily play or existing save changes. |
+
 ## 2026-11-13 Daily #247 / Seattle Career report disposition
 
 Source: [Google Doc 1Xc93Bw5OgwpFjlRKHmNPkjaf1Ck-huMPzuyPjiHhVwA](https://docs.google.com/document/d/1Xc93Bw5OgwpFjlRKHmNPkjaf1Ck-huMPzuyPjiHhVwA/edit) and matching Slack message 1794582993146079. These are one manual report against live footer build a45c689, covering the existing Seattle Career with seed 3868239877 through the 2042 offseason and Week 10, plus Daily #247. Production still predates the cumulative November 7–12 local candidate. This Friday review preserves the separately authorized graphics/sound and consent-gated GA4 scopes already integrated in local candidate a89e595; the QA report adds no tracking authority.

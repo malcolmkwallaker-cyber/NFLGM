@@ -2974,7 +2974,7 @@ function weeklyNationalReaction(
       : "Keeping the player protects this season. It also keeps every contract-year risk on the desk.";
   }
   if (decision.id === "injury") {
-    return choice.tag?.startsWith("injury:play")
+    return choice.id === "play"
       ? "Availability is not durability. If the gamble fails, urgency will not count as a medical plan."
       : "Protecting Sunday depth can look timid until the replacement plan has to survive two weeks.";
   }
