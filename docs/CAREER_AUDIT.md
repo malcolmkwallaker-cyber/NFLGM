@@ -1,5 +1,19 @@
 # NFLGM career-mode audit
 
+## 2026-12-03 Seattle Career report
+
+Source: [Dec. 3 QA report](https://docs.google.com/document/d/1tjHvzgBlJPjWsiJXTK4ig8wytk6Bp17_GY8jES_aSps/edit), Drive ID `1tjHvzgBlJPjWsiJXTK4ig8wytk6Bp17_GY8jES_aSps`. The 9:24 a.m. CT manual playtest used live `62fa8a6`. This pass used synthetic fixtures, preserving the reported 2061 Career and its Daily streak.
+
+| Finding | Disposition |
+| --- | --- |
+| Safe cuts at 22 and 33 players | A 22-player, cap-legal Seattle fixture returned zero cuts. A 33-player fixture with four protected extras returned six cuts including a $43.7M OL, $16.1M in dead money, and 27 kept. The latter is a partial plan, even though it preserves the camp depth floors. The UI now explains the no-op and will only preselect a complete valid plan. A variant with one additional eligible CB returned seven cuts and 26 kept. Planner ordering, protected players, cap math, and manual choices are unchanged. The report's exact roster and a minimum-dead-money optimum among multiple valid plans remain unverified. |
+| Camp OL/CB targets and roster range | The 22-player fixture showed general OL 2/4 with no CB warning versus camp OL 2/3 and CB 2/3. Camp now uses its existing recommended targets consistently, with the hard rules stated separately: keep 22–26, keep a QB, and meet the hard cap in hard-cap runs. General needs used outside camp remain unchanged. |
+| Best call versus the Week 9 choice | A deterministic Career recorded `Ask for patience` at Week 9 while the highest-rated receipt was the separately recorded offseason owner meeting. The recap now labels that scope explicitly. Selection, grading, and prior saved text are unchanged. |
+| Extension and later draft picks | A seeded extension card showed $80.0M → $75.0M for the current charge and $5.0M more room, then applied $17.9M → $22.9M room. Current copy already describes the immediate replacement. Seattle seed `3868239877` advanced from pick 23 to its unfilled pick 55 after running intervening CPU picks. Staff still auto-picks later rounds under the existing policy. The camp draft class now displays the stored position when available. |
+| Repeated or unverified findings | Free-agency depth warning and footer build link are already in local `236a625`. The current rollover line remains. Unused room, manual over-cap picks, the staff need weighting, later cap/contract design, and broader copy leads stay separate. The report did not retest the homepage flash or a genuinely over-cap manual draft pick. |
+
+Local production-output `/play/` smoke at 390 and 1365 pixels verified the 22-player no-cut state, 33-player blocked suggestion with zero choices preselected, and the solvable variant with seven keyboard-selected cuts, confirm/cancel and reload. The position label for a round-four staff pick rendered in camp. No production save or Daily result was used.
+
 ## 2026-12-02 Seattle Career report
 
 Source: [Dec. 2 QA report](https://docs.google.com/document/d/1nxx6ycGeSBZwZX0NDHKihB5Irkbcx9hggfNIG-KPszA/edit), Drive ID `1nxx6ycGeSBZwZX0NDHKihB5Irkbcx9hggfNIG-KPszA`. The 9:19 a.m. CT run used older build `db660ce`. Local review used main `62fa8a6` after PR #44.

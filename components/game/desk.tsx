@@ -14,7 +14,7 @@ import { ROLE_LABEL } from "@/lib/data/staff";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import { seasonShareText } from "@/lib/share";
-import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutImpactPreview, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, closeFreeAgencyImpactPreview, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, draftPickImpactPreview, draftScoutTier, franchiseTagImpactPreview, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, latestPracticeDecisionLine, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutGrade, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffBudgetRemaining, staffImpactPreview, standings, suggestedCuts, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, usesStaffBudgetAndFit, weekMatchup, yourRoster } from "@/lib/engine/season";
+import { advancedLines, buyTradeProposalStatus, buyTradeTargetTeam, buyTradeTargets, campCapSpaceAfterCuts, campCutDeadMoney, campCutImpactPreview, campCutProtections, campSuggestionPlan, capActionImpactPreview, capCutDeadMoney, closeFreeAgencyImpactPreview, coachPlanPreview, coachPlanReceipt, divisionTable, draftCapImpact, draftFinishOverage, draftPickImpactPreview, draftScoutTier, franchiseTagImpactPreview, freeAgencyMarketStatus, freeAgentNegotiationPreview, freeAgentSecondCounterPreview, freeAgentSigningImpactPreview, introChoicePreview, lateSeasonStakes, latestPracticeDecisionLine, ownerPriorityProgress, playoffReadiness, playoffReadinessRating, weeklyChoicePreview, weeklyRiskPreview, pendingInjuryPlayer, playerAvailabilityLabel, playerContractLabel, playerRatingLabel, prospectCardDetails, prospectRosterFit, rosterDepthWarnings, rosterForDisplay, rosterNeedPositions, rosterNeeds, scoutGrade, scoutingRevealLabel, seasonDrivers, shopTradeImpactPreview, staffBudgetRemaining, staffImpactPreview, standings, teamRecord, tradeImpactPreview, tradeIncomingName, tradeOutgoingLabel, tradeValueLabel, usesStaffBudgetAndFit, weekMatchup, yourRoster } from "@/lib/engine/season";
 import type { GameResult, Phase, Player, Pos, Prospect, SeasonState, StaffRole } from "@/lib/types";
 import { staffSchemeFit } from "@/lib/engine/ratings";
 import { hasFullAccess } from "@/lib/access";
@@ -264,7 +264,7 @@ export function Desk() {
       ) : null}
 
       {["cap", "trade", "draft", "camp", "regular"].includes(season.phase) ? (
-        <RosterNeedsStrip roster={roster.filter((player) => player.years > 0 && (season.phase !== "camp" || !cutIds.includes(player.id)))} />
+        <RosterNeedsStrip roster={roster.filter((player) => season.phase === "camp" ? !cutIds.includes(player.id) : player.years > 0)} camp={season.phase === "camp"} />
       ) : null}
 
       {error ? (
@@ -321,7 +321,7 @@ export function Desk() {
               dispatch({ type: "camp-selection", cutIds: next });
             }}
             onSubmit={() => dispatch({ type: "camp", cutIds })}
-            onSuggest={() => dispatch({ type: "camp-selection", cutIds: suggestedCuts(season) })}
+            onSuggest={(suggested) => dispatch({ type: "camp-selection", cutIds: suggested })}
             onClear={() => dispatch({ type: "camp-selection", cutIds: [] })}
           />
         ) : null}
@@ -503,13 +503,14 @@ function Headlines({ season }: { season: SeasonState }) {
   );
 }
 
-function RosterNeedsStrip({ roster }: { roster: Player[] }) {
-  const needs = rosterNeeds(roster);
+function RosterNeedsStrip({ roster, camp }: { roster: Player[]; camp: boolean }) {
+  const needs = camp ? rosterDepthWarnings(roster) : rosterNeeds(roster);
+  const label = camp ? "Recommended camp depth" : "Roster needs";
   return (
-    <section className="rounded-xl border border-white/10 bg-black/20 px-3 py-2" aria-label="Roster needs" data-testid="shared-needs-strip">
-      <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Roster needs</p>
+    <section className="rounded-xl border border-white/10 bg-black/20 px-3 py-2" aria-label={label} data-testid="shared-needs-strip">
+      <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
       <p className="mt-1 text-sm">
-        {needs.length ? needs.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ") : "No position is below the compact roster target."}
+        {needs.length ? needs.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ") : camp ? "All recommended camp depth targets are met." : "No position is below the compact roster target."}
       </p>
     </section>
   );
@@ -1419,7 +1420,7 @@ function Draft({ season }: { season: SeasonState }) {
       {projection.overage > 0 || !available.length ? (
         <Button variant="outline" disabled={Boolean(season.pendingDraftTrade)} onClick={() => dispatch({ type: "draft-pass" })}>Pass on this pick</Button>
       ) : null}
-      <p className="text-xs text-muted-foreground">Staff fills later rounds by roster need and stops before a pick would exceed the hard cap. Every selection appears in the draft log and camp roster.</p>
+      <p className="text-xs text-muted-foreground">Staff weighs roster needs alongside scout grades in later rounds and stops before a pick would exceed the hard cap. Every selection appears in the draft log and camp roster.</p>
       {season.draftPicks.filter((made) => made.teamId === season.teamId && made.prospectName).length ? (
         <ul className="text-sm text-muted-foreground">
           {season.draftPicks
@@ -1457,7 +1458,7 @@ function Camp({
   keptQb: boolean;
   onToggle: (id: string) => void;
   onSubmit: () => void;
-  onSuggest: () => void;
+  onSuggest: (cutIds: string[]) => void;
   onClear: () => void;
 }) {
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -1466,6 +1467,7 @@ function Camp({
   const selectedPlayers = roster.filter((player) => selected.has(player.id));
   const deadMoney = campCutDeadMoney(season, cutIds);
   const safeSuggestion = campSuggestionPlan(season);
+  const canSuggest = safeSuggestion.ready && safeSuggestion.cutIds.length > 0 && roster.some((player) => player.pos === "QB");
   const positionGroups = Array.from(new Set(roster.map((player) => player.pos))).map((pos) => ({
     pos,
     players: roster.filter((player) => player.pos === pos),
@@ -1511,32 +1513,34 @@ function Camp({
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between">
-        <h2 className="font-display text-2xl tracking-wide">Get to 26</h2>
+        <h2 className="font-display text-2xl tracking-wide">Keep 22–26 players</h2>
         <p className={campOk ? "text-emerald-300" : "text-red-300"}>{remaining} kept</p>
       </div>
-      <p className="text-sm text-muted-foreground">Check the players you are cutting. Land between 22 and 26, and keep a quarterback.</p>
+      <p className="text-sm text-muted-foreground">Keep at least one quarterback{season.capMode === "hard" ? " and stay under the hard cap" : ""}. Positional depth targets are recommendations for manual cuts.</p>
       <p className="text-xs text-muted-foreground">Drafted rookie contracts already count against the cap. Projected room after these cuts and their dead-money charges: {money(campCapSpace)}.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" onClick={onSuggest}>Select safe suggested cuts</Button>
+        <Button type="button" variant="outline" data-testid="camp-suggest" disabled={!canSuggest} onClick={() => {
+          if (canSuggest) onSuggest(safeSuggestion.cutIds);
+        }}>Select safe suggested cuts</Button>
         <Button type="button" variant="outline" onClick={onClear} disabled={!cutIds.length}>Clear all</Button>
         <span className="text-xs text-muted-foreground">{cutIds.length ? `${cutIds.length} selected to cut` : "No cuts selected yet"}</span>
       </div>
       {cutIds.length ? (
         <p className="text-xs text-amber-100">Estimated added dead money: {money(deadMoney)}. Replacement-level and minimum contracts can be released without a charge.</p>
       ) : null}
-      {safeSuggestion.ready ? (
+      {campOk && !cutIds.length ? (
+        <p className="text-xs text-muted-foreground">No cuts needed. This roster can open the season.</p>
+      ) : canSuggest ? (
         <p className="text-xs text-muted-foreground">
-          Safe suggestions preserve this year&apos;s signings and draft picks, every 80+ player, and the listed position minimums. You can still review or change every selection.
+          Safe suggestions preserve this year&apos;s signings and draft picks, every 80+ player, and avoid worsening any position below recommended camp depth.
         </p>
-      ) : (
+      ) : !safeSuggestion.ready && !campOk ? (
         <p role="status" className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-sm text-amber-100" data-testid="camp-suggestion-blocked">
-          Safe suggestions cannot finish this roster without touching a protected player or dropping below a position minimum.
-          {safeSuggestion.rosterExcess ? ` ${safeSuggestion.rosterExcess} more roster spot${safeSuggestion.rosterExcess === 1 ? "" : "s"} must be cleared.` : ""}
-          {safeSuggestion.capShortfall > 0.05 ? ` ${money(safeSuggestion.capShortfall)} more cap room is required.` : ""}
-          {safeSuggestion.depthWarnings.length ? ` Protected minimums: ${safeSuggestion.depthWarnings.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ")}.` : ""}
-          {" "}Review a manual cut below; protected labels and dead money stay visible before confirmation.
+          No complete suggestion fits the roster and cap rules while protecting players and camp depth. Review your cuts manually.
+          {safeSuggestion.rosterExcess ? ` Even after eligible cuts, ${safeSuggestion.rosterExcess} roster spot${safeSuggestion.rosterExcess === 1 ? "" : "s"} would still need to be cleared.` : ""}
+          {safeSuggestion.capShortfall > 0.05 ? ` Even after eligible cuts, ${money(safeSuggestion.capShortfall)} more cap room would be required.` : ""}
         </p>
-      )}
+      ) : null}
       {!keptQb ? <p className="rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm">Keep at least one quarterback before opening the season.</p> : null}
       {season.capMode === "hard" && campCapSpace < -0.05 ? (
         <p role="status" className="rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-100">
@@ -1553,11 +1557,15 @@ function Camp({
         <ul className="mt-2 space-y-1 text-sm">
           {season.draftPicks
             .filter((pick) => pick.teamId === season.teamId && pick.prospectName)
-            .map((pick) => (
+            .map((pick) => {
+              const position = season.prospects.find((prospect) => prospect.id === pick.prospectId)?.pos
+                ?? roster.find((player) => player.id === `draft-${pick.prospectId}`)?.pos;
+              return (
               <li key={`${pick.round}-${pick.overall}-${pick.prospectId}`}>
-                Round {pick.round}: {pick.prospectName}{pick.note ? ` · ${draftPickNote(pick.note, season.year)}` : ""}
+                Round {pick.round}: {pick.prospectName}{position ? ` · ${position}` : ""}{pick.note ? ` · ${draftPickNote(pick.note, season.year)}` : ""}
               </li>
-            ))}
+              );
+            })}
         </ul>
       </section>
       <div className="space-y-2 md:hidden" data-testid="mobile-camp-groups">
@@ -1606,7 +1614,7 @@ function Camp({
           <p className="text-sm text-muted-foreground" data-testid="camp-cut-effects"><TradeApproval impact={campCutImpactPreview(season, cutIds)} /></p>
           {depthWarnings.length ? (
             <p role="alert" className="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
-              Manual depth override: {depthWarnings.map(({ pos, count, target }) => `${pos === "DL" ? "Defensive line (DL)" : pos} ${count}/${target}`).join(" · ")}. The game permits this roster, but you are confirming less than the recommended position minimums.
+              Below recommended camp depth: {depthWarnings.map(({ pos, count, target }) => `${pos === "DL" ? "Defensive line (DL)" : pos} ${count}/${target}`).join(" · ")}. This is allowed when the roster meets the season-opening rules.
             </p>
           ) : null}
           <DialogFooter>
@@ -1907,7 +1915,7 @@ function Recap({
           </details>
         ) : null}
         {latestPractice ? <p className="mt-3 text-sm"><strong>Latest practice call:</strong> {latestPractice}</p> : null}
-        <p className={latestPractice ? "text-sm" : "mt-3 text-sm"}>Best call: {grade?.best}</p>
+        <p className={latestPractice ? "text-sm" : "mt-3 text-sm"}>Best call, including offseason: {grade?.best}</p>
         <p className="text-sm text-muted-foreground">Lowest-rated call: {grade?.worst}</p>
         <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3">
           <p className="text-xs uppercase tracking-[0.16em] text-primary">Why the season ended this way</p>
