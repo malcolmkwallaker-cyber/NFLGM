@@ -64,6 +64,19 @@ describe("weekly desk", () => {
     expect(reloaded.season?.results).toEqual(state.results);
   });
 
+  it("prints a different Prime Cut reaction for playing or resting the questionable player", () => {
+    let state = campStart("KC", 1403389951);
+    while (state.week < 4) {
+      state = applyAction(state, { type: "decide", choiceId: state.activeDecision!.options[0].id });
+      state = applyAction(state, { type: "play-week" });
+    }
+    expect(state.activeDecision?.id).toBe("injury");
+    const play = applyAction(state, { type: "decide", choiceId: "play" });
+    const rest = applyAction(state, { type: "decide", choiceId: "sit" });
+    expect(play.headlines.find(({ outlet }) => outlet === "national")?.text).toContain("Availability is not durability");
+    expect(rest.headlines.find(({ outlet }) => outlet === "national")?.text).toContain("Protecting Sunday depth");
+  });
+
   it("applies a weekly focus only to the upcoming game", () => {
     let state = campStart("KC", 1403389951);
     state = applyAction(state, { type: "decide", choiceId: state.activeDecision!.options[0].id });

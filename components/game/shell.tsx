@@ -115,7 +115,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
           Run The Roster is an unofficial fan game. It is not affiliated with, endorsed by, or connected to the National
           Football League or any of its teams. Team marks are abbreviations and colors, not logos.
         </p>
-
+        {process.env.NEXT_PUBLIC_BUILD_SHA && process.env.NEXT_PUBLIC_BUILD_SHA !== "unknown" ? (
+          <p>Build <Link href="/changelog" className="underline hover:text-foreground"><code>{process.env.NEXT_PUBLIC_BUILD_SHA.slice(0, 7)}</code></Link></p>
+        ) : null}
       </footer>
       <AnalyticsListener />
       <SoundEffects />

@@ -559,6 +559,39 @@ describe("audit regressions", () => {
     expect(plan.cutIds).not.toContain("protected-rb");
   });
 
+  it("distinguishes the reported 33-player partial plan from a complete camp plan", () => {
+    const state = createSeason({ teamId: "SEA", gmName: "Camp QA", seed: 3868239877 });
+    state.phase = "camp";
+    state.capMode = "hard";
+    state.capLimit = 999;
+    const veteran = (pos: Pos, id: string, cap: number, ovr: number): Player => ({
+      id, name: id, pos, age: 27, ovr, cap, years: 2, potential: ovr, real: false,
+    });
+    const protectedCB = veteran("CB", "protected-cb", 5, 85);
+    const roster = campDepthRoster().map((player) => ({ ...player, ovr: 80 })).concat(
+      veteran("OL", "expensive-ol", 43.7, 78),
+      ...(["QB", "RB", "WR", "EDGE", "LB"] as const).map((pos) => veteran(pos, `surplus-${pos}`, 2, 67)),
+      veteran("WR", "protected-wr", 5, 85),
+      veteran("TE", "protected-te", 5, 85),
+      protectedCB,
+      veteran("S", "protected-s", 5, 85),
+    );
+    state.teams.SEA.roster = roster;
+    expect(roster).toHaveLength(33);
+    const partial = campSuggestionPlan(state);
+    expect(partial).toMatchObject({ ready: false, rosterExcess: 1, depthWarnings: [] });
+    expect(partial.cutIds).toHaveLength(6);
+    expect(partial.cutIds).toContain("expensive-ol");
+    expect(campCutDeadMoney(state, partial.cutIds)).toBe(16.1);
+    expect(() => applyAction(state, { type: "camp", cutIds: partial.cutIds })).toThrow(/between 22 and 26/);
+
+    protectedCB.ovr = 70;
+    const complete = campSuggestionPlan(state);
+    expect(complete).toMatchObject({ ready: true, rosterExcess: 0, depthWarnings: [] });
+    expect(complete.cutIds).toHaveLength(7);
+    expect(yourRoster(applyAction(state, { type: "camp", cutIds: complete.cutIds }))).toHaveLength(26);
+  });
+
   it("does not celebrate or blame a drafted player in the recap after that player was cut", () => {
     const state = createSeason({ teamId: "SEA", gmName: "Recap Roster Audit", seed: 1110, mode: "career" });
     state.draftPicks.push({ round: 2, slot: 2, overall: 34, teamId: "SEA", prospectId: "beau-delgado", prospectName: "Beau Delgado" });
