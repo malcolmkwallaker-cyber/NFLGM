@@ -1354,7 +1354,9 @@ function doNextWave(state: SeasonState): SeasonState {
     state.faBoard = buildBoard(state, state.faWave);
     state.headlines = makeHeadlines(state, "neutral", {
       beat: state.faWave === 2 ? "Your unsigned players are now on the market. The first outside wave is on the board." : "The last outside wave is thinner. The mistakes are cheaper, too.",
-      national: "The market always feels slower on day two. It is not kinder.",
+      national: state.faWave === 2
+        ? "The outside market is open. The first offers will set the pace."
+        : "The market always feels slower on day two. It is not kinder.",
       analytics: `Outside market · Wave ${state.faWave - 1} of 2. Space ${formatMoney(capSpace(state))}.`,
     });
     return state;
@@ -2646,7 +2648,7 @@ function rosterDecision(state: SeasonState): Decision {
   }
   if (depth) {
     options.push({ id: "try-depth", label: `Give ${depth.name} a bigger role`,
-      detail: `Move the reserve ${depth.pos} up for this week. The unit takes a small short-term rating hit, but depth players see a path to snaps.`,
+      detail: "Give this player more snaps this week. The unit takes a small short-term rating hit, but depth players see a path to snaps.",
       owner: 0, fans: -1, locker: 2, tag: `weekly-promote:${depth.id}`, log: `Gave ${depth.name} a one-game rotation promotion.` });
   }
   if (options.length === 1) return practiceFocus(state);
