@@ -1152,9 +1152,10 @@ function Trades({
                 </option>
               ))}
           </select>
-          <Button variant="outline" disabled={!shopId} onClick={() => dispatch({ type: "shop", playerId: shopId })}>
+          <Button variant="outline" disabled={!shopId} aria-describedby={!shopId ? "shop-player-hint" : undefined} onClick={() => dispatch({ type: "shop", playerId: shopId })}>
             Make the call
           </Button>
+          {!shopId ? <p id="shop-player-hint" className="basis-full text-xs text-muted-foreground">Choose one of your players to shop for offers.</p> : null}
         </div>
       ) : season.shop ? null : (
         <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-muted-foreground">
@@ -1537,7 +1538,9 @@ function Camp({
       ) : !safeSuggestion.ready && !campOk ? (
         <p role="status" className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-sm text-amber-100" data-testid="camp-suggestion-blocked">
           No complete suggestion fits the roster and cap rules while protecting players and camp depth. Review your cuts manually.
-          {safeSuggestion.rosterExcess ? ` Even after eligible cuts, ${safeSuggestion.rosterExcess} roster spot${safeSuggestion.rosterExcess === 1 ? "" : "s"} would still need to be cleared.` : ""}
+          {safeSuggestion.rosterExcess > 0 ? (
+            <> From the original {roster.length}-player roster, you need {roster.length - 26} cuts. The plan found {safeSuggestion.cutIds.length} eligible {safeSuggestion.cutIds.length === 1 ? "cut" : "cuts"}, leaving {safeSuggestion.rosterExcess} still needed. The plan does not select those cuts for you.</>
+          ) : null}
           {safeSuggestion.capShortfall > 0.05 ? ` Even after eligible cuts, ${money(safeSuggestion.capShortfall)} more cap room would be required.` : ""}
         </p>
       ) : null}
