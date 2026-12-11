@@ -2,6 +2,7 @@ import { GRADE_EMOJI, GRADE_WORD } from "@/lib/engine/daily";
 import type { DailyResult, GradeColor, LeagueEntry, SeasonState } from "@/lib/types";
 import { teamById } from "@/lib/data/teams";
 import { dailyPublicSharePath } from "@/lib/daily-share-metadata";
+import { formatPlayoffRound } from "@/lib/format";
 
 export function dailyShareText(input: {
   puzzle: number;
@@ -18,7 +19,7 @@ export function dailyShareText(input: {
     "RUN THE ROSTER",
     `Daily #${input.puzzle} · ${input.category}`,
     GRADE_EMOJI[input.grade],
-    `${GRADE_WORD[input.grade]} · ${input.streak > 0 ? `🔥 ${input.streak}` : "streak starts tomorrow"}`,
+    `${GRADE_WORD[input.grade]} · ${input.streak > 0 ? `play streak ${input.streak}` : "streak starts tomorrow"}`,
     input.pick ? `Pick: ${input.pick}` : null,
     input.verdict ? `Verdict: ${input.verdict}` : null,
     `runtheroster.com${dailyPublicSharePath(input.date)}`,
@@ -55,10 +56,11 @@ export function seasonShareText(state: SeasonState): string {
   const abbr = teamById(state.teamId, state.directory).abbr;
   const record = `${grade?.wins ?? 0}-${grade?.losses ?? 0}`;
   const round = grade?.champ ? "CHAMP" : grade?.round === "superbowl" ? "RUNNER-UP" : (grade?.round ?? "missed").toUpperCase();
+  const displayRound = grade?.round === "wildcard" && !grade.champ ? formatPlayoffRound(grade.round).toUpperCase() : round;
   return [
     "RUN THE ROSTER",
     `${state.year} ${abbr} · ${record}`,
-    `Grade ${grade?.letter ?? "—"} · ${round}`,
+    `Grade ${grade?.letter ?? "—"} · ${displayRound}`,
     "runtheroster.com",
     "",
     `RTR1|S|${state.year}|${abbr}|${record}|${grade?.letter ?? "F"}|${round}|${grade?.score ?? 0}`,

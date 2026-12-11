@@ -1302,9 +1302,12 @@ function Draft({ season }: { season: SeasonState }) {
   return (
     <section className="space-y-3">
       <h2 className="font-display text-2xl tracking-wide">
-        {season.mode === "historical" || season.flags.historicalRosterScenarioId
-          ? `Round ${pick.round} · modeled overall pick ${pick.overall} · slot ${pick.slot} of ${season.directory.length}${pick.note ? ` · ${draftPickNote(pick.note, season.year)}` : ""}`
-          : `Round ${pick.round}, pick ${pick.overall}${pick.note ? ` · ${draftPickNote(pick.note, season.year)}` : ""}`}
+        {pick.slot > season.directory.length
+          ? `Bonus pick in Round ${pick.round} · overall pick ${pick.overall}`
+          : season.mode === "historical" || season.flags.historicalRosterScenarioId
+            ? `Round ${pick.round} · modeled overall pick ${pick.overall} · slot ${pick.slot} of ${season.directory.length}`
+            : `Round ${pick.round}, pick ${pick.overall}`}
+        {pick.note ? ` · ${draftPickNote(pick.note, season.year)}` : null}
       </h2>
       <p className="text-sm text-muted-foreground">Rookie contract {money(projection.capHit)} · Current room {money(capSpace(season))}</p>
       <p className="text-sm text-muted-foreground">
@@ -1527,13 +1530,13 @@ function Camp({
         <span className="text-xs text-muted-foreground">{cutIds.length ? `${cutIds.length} selected to cut` : "No cuts selected yet"}</span>
       </div>
       {cutIds.length ? (
-        <p className="text-xs text-amber-100">Estimated added dead money: {money(deadMoney)}. Replacement-level and minimum contracts can be released without a charge.</p>
+        <p className="text-xs text-amber-100">Estimated added dead money for the selected cuts: {money(deadMoney)}. Review each player&apos;s charge below.</p>
       ) : null}
       {campOk && !cutIds.length ? (
         <p className="text-xs text-muted-foreground">No cuts needed. This roster can open the season.</p>
       ) : canSuggest ? (
         <p className="text-xs text-muted-foreground">
-          Safe suggestions preserve this year&apos;s signings and draft picks, every 80+ player, and avoid worsening any position below recommended camp depth.
+          Safe suggestions protect this year&apos;s signings, draft picks, and players rated 80 or higher. Eligible veterans can still carry dead money. Review the projected charges before confirming.
         </p>
       ) : !safeSuggestion.ready && !campOk ? (
         <p role="status" className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-sm text-amber-100" data-testid="camp-suggestion-blocked">
@@ -1552,7 +1555,9 @@ function Camp({
       ) : null}
       {depthWarnings.length ? (
         <p role="status" className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-sm text-amber-100">
-          Depth warning: {depthWarnings.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ")}. You can still open the season with 22–26 players and a quarterback, but these groups are below the suggested depth targets.
+          Depth warning: {depthWarnings.map(({ pos, count, target }) => `${pos} ${count}/${target}`).join(" · ")}.
+          {" "}If a cut thinned one of these groups, deselect that player to restore depth. A shortage you brought into camp needs a roster addition.
+          {" "}You can still open the season if you meet the roster and cap rules.
         </p>
       ) : null}
       <section className="rounded-xl border border-white/10 bg-black/20 p-3" aria-label="Your draft class">

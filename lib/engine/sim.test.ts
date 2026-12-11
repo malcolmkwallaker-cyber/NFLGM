@@ -260,11 +260,11 @@ describe("text and shares", () => {
   it("shares a streak without inventing a global rank", () => {
     const text = dailyShareText({ puzzle: 8, category: "Draft", grade: "green", streak: 4, date: "2026-10-23", challengeId: "test", optionId: "pick", pick: "Trade to pick 12", verdict: "You kept a premium pick and solved the need." });
     expect(text).toContain("RUN THE ROSTER");
-    expect(text).toContain("🔥 4");
+    expect(text).toContain("ELITE · play streak 4");
     expect(text).toContain("runtheroster.com");
     expect(text).not.toContain("rank");
     expect(text).not.toContain("better than");
-    expect(text).toContain("RTR1|D|");
+    expect(text).toContain("RTR1|D|2026-10-23|test|pick|green|4");
     expect(text).not.toContain("NFLGM1|D|");
     expect(text).toContain("Pick: Trade to pick 12");
     expect(text).toContain("Verdict: You kept a premium pick and solved the need.");
