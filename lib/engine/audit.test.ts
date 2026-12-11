@@ -1518,6 +1518,11 @@ describe("audit regressions", () => {
     recap.grade = { ...recap.grade, champ: false, round: "superbowl" };
     expect(seasonShareText(recap)).toContain("RUNNER-UP");
     expect(seasonShareText(recap)).not.toContain("SUPERBOWL");
+
+    recap.grade.round = "wildcard";
+    const share = seasonShareText(recap);
+    expect(share.split("\n")[2]).toContain("WILD CARD");
+    expect(share.split("\n").at(-1)).toContain("|WILDCARD|");
   });
 
   it("itemizes the championship meter bonus before the separate year-end review", () => {

@@ -305,7 +305,7 @@ export function DailyClient({
                 <p className="mt-3 text-sm text-muted-foreground">
                   {option
                     ? challenge.fictional
-                      ? `This authored process grade is separate from matchup luck. It is not a claim about a real event. The call resembles ${naturalizeEcho(result.echo || option.echo)}.`
+                      ? `Your grade reflects how you made the decision, independent of matchup luck. This is a fictional scenario. The call resembles ${naturalizeEcho(result.echo || option.echo)}.`
                       : `This grade is hindsight. It scores how the move turned out, not whether it was the percentage play on the day. The call resembles ${result.echo || option.echo}.`
                     : `The saved option “${result.optionId}” is no longer available. Its ${GRADE_WORD[resultGrade]} grade and streak behavior remain preserved; no current option was substituted.`}
                 </p>
