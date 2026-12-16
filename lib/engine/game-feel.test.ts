@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seasonMilestone } from "@/components/game/desk";
 import { HISTORIC_TURNAROUNDS } from "@/lib/data/historic-turnarounds";
 import { resultHeadlines } from "@/lib/engine/headlines";
-import { applyAction, createSeason, suggestAction } from "@/lib/engine/season";
+import { applyAction, createSeason, ownerNote, suggestAction } from "@/lib/engine/season";
 import { makeRng } from "@/lib/engine/rng";
 import type { SeasonState } from "@/lib/types";
 
@@ -17,6 +17,19 @@ function regularSeason(): SeasonState {
 }
 
 describe("game feel feedback", () => {
+  it("uses the spoken article for scores and records", () => {
+    expect(ownerNote("youth", 2074, { wins: 11, losses: 6, round: "wildcard" })).toMatch(/^After an 11-6 season/);
+    expect(ownerNote("youth", 2074, { wins: 7, losses: 10, round: "missed" })).toMatch(/^After a 7-10 season/);
+
+    const state = createSeason({ teamId: "CHI", gmName: "Headline QA", seed: 88, mode: "career" });
+    state.teams.CHI.wins = 8;
+    state.teams.CHI.losses = 6;
+    const chooseTemplate = (index: number) => ({ ...makeRng(1), pick: <T,>(items: readonly T[]) => items[index]! });
+    expect(resultHeadlines(state, false, "8-19", "GB", chooseTemplate(9))[0].text).toContain("after an 8-19 loss");
+    expect(resultHeadlines(state, true, "84-6", "GB", chooseTemplate(6))[0].text).toContain("in an 84-6 win");
+    expect(resultHeadlines(state, true, "21-10", "GB", chooseTemplate(6))[0].text).toContain("carry an 8-6 record");
+  });
+
   it("gives each outlet a distinct voice without repeating a result template across twelve weeks and reload", () => {
     let state = createSeason({ teamId: "CHI", gmName: "Headline QA", seed: 88, mode: "career" });
     const seen = new Map<string, Set<string>>();

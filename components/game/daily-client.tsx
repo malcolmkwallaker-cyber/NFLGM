@@ -145,6 +145,7 @@ export function DailyClient({
   const challenge = savedChallenge ?? scheduledChallenge;
   const optionId = result?.optionId ?? locked;
   const option = optionId && (!result || savedChallenge) ? optionById(challenge, optionId) : null;
+  const decisionEcho = result?.echo === "the roster staff that chose available function" ? option?.echo : result?.echo;
   const displayedOptions = result && !savedChallenge ? [] : dailyOptionOrder(challenge, today);
   const bestAlternative = option
     ? challenge.options.filter((item) => item.id !== option.id).sort((a, b) => b.score - a.score)[0]
@@ -305,7 +306,7 @@ export function DailyClient({
                 <p className="mt-3 text-sm text-muted-foreground">
                   {option
                     ? challenge.fictional
-                      ? `Your grade reflects how you made the decision, independent of matchup luck. This is a fictional scenario. The call resembles ${naturalizeEcho(result.echo || option.echo)}.`
+                      ? `Your grade reflects how you made the decision, independent of matchup luck. This is a fictional scenario. The call resembles ${naturalizeEcho(decisionEcho || option.echo)}.`
                       : `This grade is hindsight. It scores how the move turned out, not whether it was the percentage play on the day. The call resembles ${result.echo || option.echo}.`
                     : `The saved option “${result.optionId}” is no longer available. Its ${GRADE_WORD[resultGrade]} grade and streak behavior remain preserved; no current option was substituted.`}
                 </p>

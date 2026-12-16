@@ -1,6 +1,7 @@
 import type { Headline, SeasonState } from "@/lib/types";
 import { teamById, teamLabel } from "@/lib/data/teams";
 import type { Rng } from "@/lib/engine/rng";
+import { articleFor } from "@/lib/format";
 
 export function outletNames(state: SeasonState): { beat: string; national: string; analytics: string } {
   const team = teamById(state.teamId, state.directory);
@@ -30,6 +31,8 @@ export function resultHeadlines(state: SeasonState, won: boolean, score: string,
   const [forRaw, againstRaw] = score.split("-").map(Number);
   const margin = Math.abs((forRaw || 0) - (againstRaw || 0));
   const recordLine = `${record.wins}-${record.losses}`;
+  const recordWithArticle = `${articleFor(recordLine)} ${recordLine}`;
+  const scoreWithArticle = `${articleFor(score)} ${score}`;
   const week = `Week ${state.week}: `;
   const withoutWeek = (line: string) => line.replace(/^Week \d+:\s*/, "");
   const previous = new Set(state.headlines.map((headline) => withoutWeek(headline.text)));
@@ -51,10 +54,10 @@ export function resultHeadlines(state: SeasonState, won: boolean, score: string,
         `${team} move to ${recordLine} after closing out ${opp}, ${score}.`,
         `${margin >= 14 ? "A comfortable Sunday" : "A one-score answer"}: ${team} ${score} over ${opp}.`,
         `The home paper leads with the finish: ${team} beat ${opp} ${score}.`,
-        `${opp} had a counter. ${team} had the last one in a ${score} win.`,
-        `${team} bank the result, ${score}, and carry a ${recordLine} record into Monday.`,
+        `${opp} had a counter. ${team} had the last one in ${scoreWithArticle} win.`,
+        `${team} bank the result, ${score}, and carry ${recordWithArticle} record into Monday.`,
         `No projection needed tonight. ${team} beat ${opp}, ${score}.`,
-        `The locker room opens at ${recordLine} after a ${score} win over ${opp}.`,
+        `The locker room opens at ${recordLine} after ${scoreWithArticle} win over ${opp}.`,
         `${team} found enough answers on both sides of the ball to beat ${opp} ${score}.`,
         `Final from the desk: ${team} ${score}, ${opp} on the wrong end of it.`,
       ])
@@ -63,12 +66,12 @@ export function resultHeadlines(state: SeasonState, won: boolean, score: string,
         `${score}. ${opp} dictated it, and ${team} never flipped the script.`,
         `A loss to ${opp}, ${score}. This one will be on the Monday tape for the wrong reasons.`,
         `${team} slip to ${recordLine} after ${opp} close it out, ${score}.`,
-        `${margin >= 14 ? "A long afternoon" : "A one-score miss"}: ${opp} hand ${team} a ${score} loss.`,
+        `${margin >= 14 ? "A long afternoon" : "A one-score miss"}: ${opp} hand ${team} ${scoreWithArticle} loss.`,
         `The home paper leads with the missed chances: ${opp} over ${team}, ${score}.`,
-        `${team} had a counter, but not the last one in a ${score} loss.`,
-        `${team} carry a ${recordLine} record into Monday after falling ${score} to ${opp}.`,
+        `${team} had a counter, but not the last one in ${scoreWithArticle} loss.`,
+        `${team} carry ${recordWithArticle} record into Monday after falling ${score} to ${opp}.`,
         `No spin in the final: ${opp} beat ${team}, ${score}.`,
-        `The locker room closes at ${recordLine} after a ${score} loss to ${opp}.`,
+        `The locker room closes at ${recordLine} after ${scoreWithArticle} loss to ${opp}.`,
         `${team} lost too many moments on both sides of the ball against ${opp}, ${score}.`,
         `Final from the desk: ${opp} leave with it, ${score} over ${team}.`,
       ]);

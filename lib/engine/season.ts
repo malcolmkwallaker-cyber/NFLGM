@@ -372,7 +372,7 @@ export function ownerNote(priority: string, year: number, previous?: { wins: num
           : `exited in the ${formatPlayoffRound(previous.round)}`
     : "";
   const context = previous
-    ? `After a ${previous.wins}-${previous.losses} season that ${finish} in ${year - 1}, the ${year} brief is specific: `
+    ? `After ${articleFor(String(previous.wins))} ${previous.wins}-${previous.losses} season that ${finish} in ${year - 1}, the ${year} brief is specific: `
     : `The ${year} brief is clear: `;
   const alternate = year % 2 === 0;
   switch (priority) {
