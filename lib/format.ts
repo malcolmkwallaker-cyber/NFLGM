@@ -20,6 +20,6 @@ export function formatPlayoffRound(round: string): string {
 
 export function articleFor(value: string): "a" | "an" {
   const normalized = value.trim();
-  if (/^(8|11|18)(?:\D|$)/.test(normalized)) return "an";
+  if (/^(?:8\d?|11|18)(?:\D|$)/.test(normalized)) return "an";
   return /^[AEFHILMNORSX]/i.test(normalized) ? "an" : "a";
 }
